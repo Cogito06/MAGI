@@ -1,0 +1,4 @@
+# 飞书长连接（chat.py、digest/digest_chat.py 收消息用）
+lark-oapi
+# 可选：切长截图、比对巡检连拍。没装也能跑，只是这两件事做不了
+Pillow

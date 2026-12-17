@@ -1,0 +1,7 @@
+# gitleaks detect --source . --config .gitleaks.toml
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Placeholders in the example config and docs, and the fake services the tests talk to"
+paths = ['''config\.example\.env''', '''docs/assets/''', '''tests/fake_services\.py''']

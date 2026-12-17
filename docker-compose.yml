@@ -1,0 +1,18 @@
+# 第一次：
+#   docker compose run --rm magi init     # 配置向导：飞书、多维表格、模型、GitHub、Codex 一步步接好，每步当场验证
+#   docker compose up -d                  # 常驻运行
+# 随时体检：docker compose run --rm magi doctor
+# 暂停修复：docker compose run --rm magi off（on 再打开；暂停时照常分拣、发卡片）
+# 看日志：  docker compose logs -f，或者 ./data 下面的 *.log、*.out
+services:
+  magi:
+    build: .
+    image: magi:latest
+    restart: unless-stopped
+    volumes:
+      - ./config:/config   # secrets.env：钥匙和所有设置
+      - ./data:/data       # 日志、状态、代码副本、Codex 登录
+    # 想调整资源占用：三台跑测试时最吃 CPU 和内存
+    # deploy:
+    #   resources:
+    #     limits: { cpus: "4", memory: 8g }

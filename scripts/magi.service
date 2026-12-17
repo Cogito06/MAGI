@@ -1,0 +1,19 @@
+# 不用 Docker、直接装在 Linux 上时，用 systemd 常驻：
+#   sudo cp scripts/magi.service /etc/systemd/system/ && 改下面的路径和用户
+#   sudo systemctl enable --now magi && journalctl -u magi -f
+[Unit]
+Description=MAGI feedback bots
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=magi
+WorkingDirectory=/opt/magi
+ExecStart=/usr/bin/python3 /opt/magi/cli.py run
+Restart=always
+RestartSec=10
+KillMode=mixed
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

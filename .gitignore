@@ -1,0 +1,30 @@
+# 钥匙
+secrets.env
+*.env
+!config.example.env
+
+# 运行时文件（Docker 里挂出来的配置和数据目录也在这；目录本身留在仓库里，克隆下来就归你，容器写的文件你也能改）
+config/*
+!config/.gitkeep
+data/*
+!data/.gitkeep
+*.log
+*.out
+*.lock
+*.pid
+*.tmp
+magi.on
+state.json
+chat-memory.json
+watch.json
+prwatch.json
+gaps-*.md
+work/
+scans/
+chat-images/
+digest/ocr-cache/
+digest/theme-cache/
+digest/work/
+node_modules/
+__pycache__/
+*.pyc

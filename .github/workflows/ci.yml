@@ -1,0 +1,46 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Python compiles
+        run: python -m compileall -q .
+      - name: JavaScript parses
+        run: node --check shot.mjs && node --check scan.mjs
+      - name: CLI starts
+        run: python cli.py --help
+      - name: Set-up wizard and doctor, end to end (fake Feishu, model API and GitHub)
+        run: python tests/test_init.py
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest detect --source /repo --config /repo/.gitleaks.toml --redact -v
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t magi .
+      - name: Tools are in the image
+        run: docker run --rm --entrypoint sh magi -c "python3 --version && node --version && git --version && gh --version && codex --version && python3 /app/cli.py --help >/dev/null"

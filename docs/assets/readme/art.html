@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<!--
+  README 配图的源文件：头图、流程图、配置图、群聊示意，各有深浅两套。
+  用 Chrome 无头模式按「#场景-主题」截图，2 倍像素，透明底，再裁成场景高度、转成 webp：
+    chrome --headless=new --hide-scrollbars --force-device-scale-factor=2 --default-background-color=00000000 \
+      --window-size=880,<高度+120> --screenshot=hero-dark.png "file:///…/art.html#hero-dark"
+  场景和高度：hero 420 · pipeline 480 · doctor 480 · chat 810；主题：dark / light。
+  字体：Noto Serif SC / Noto Serif JP、Noto Sans SC、Bahnschrift、Consolas。
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: #0b0907; --bg2: #16120e; --bg3: #1e1813; --ink: #f3e6d3; --mute: #a39684; --dim: #6f6558; --line: #3a3128;
+    --org: #f28a2a; --org2: #ffb35c; --grn: #46c174; --blu: #7fb2ff; --red: #ee5040; --vio: #a08cff;
+    --hex: rgba(242,138,42,.075); --dot: rgba(243,230,211,.06); --scan: rgba(0,0,0,.16); --glow: 1;
+  }
+  .light {
+    --bg: #f7f2e9; --bg2: #efe6d8; --bg3: #e6dbca; --ink: #1d1712; --mute: #6b5f50; --dim: #a1937f; --line: #d6c8b2;
+    --org: #d9680f; --org2: #e98a2e; --grn: #1f9a52; --blu: #2f6fd6; --red: #d23a2b; --vio: #6a55d8;
+    --hex: rgba(217,104,15,.09); --dot: rgba(29,23,18,.07); --scan: rgba(255,255,255,0); --glow: .4;
+  }
+  html, body { margin: 0; background: transparent; }
+  body { width: 880px; font-family: "Noto Sans SC", "Segoe UI", sans-serif; color: var(--ink); }
+  .scene { display: none; position: relative; overflow: hidden; border-radius: 14px; background: var(--bg); }
+  .scene.on { display: block; }
+  .layer { position: absolute; inset: 0; }
+  .scan { position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg, var(--scan) 0 1px, transparent 1px 3px); }
+  .stripe { position: absolute; left: 0; right: 0; height: 7px;
+    background: repeating-linear-gradient(-45deg, var(--org) 0 10px, transparent 10px 20px); }
+  .serif { font-family: "Noto Serif SC", "Noto Serif JP", "STSong", serif; }
+  .din { font-family: "Bahnschrift", "Segoe UI", sans-serif; letter-spacing: .16em; text-transform: uppercase; }
+  .mono { font-family: "Consolas", "Ubuntu Sans Mono", monospace; }
+  svg text { font-family: inherit; }
+  .glowtext { text-shadow: 0 0 calc(10px * var(--glow)) currentColor; }
+
+  /* 群聊示意 */
+  .msg { position: relative; display: flex; gap: 12px; margin-bottom: 18px; }
+  .who { font-size: 10.5px; color: var(--mute); margin-bottom: 5px; }
+  .who b { font-weight: 600; color: var(--ink); margin-right: 6px; }
+  .bub { background: var(--bg2); border-radius: 4px 12px 12px 12px; padding: 10px 14px; font-size: 12.5px; line-height: 1.75; }
+  .gloss { font-size: 9.5px; color: var(--dim); margin-top: 6px; line-height: 1.5; font-style: italic; }
+  .card { background: var(--bg2); border-radius: 4px 12px 12px 12px; padding: 11px 14px 12px; border-left: 3px solid var(--org); }
+  .steps { display: flex; gap: 4px; margin: 9px 0 6px; }
+  .steps i { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
+  .steps i.d { background: var(--grn); }
+  .steps i.c { background: var(--org); box-shadow: 0 0 calc(8px * var(--glow)) var(--org); }
+  .steplab { display: flex; font-size: 9px; color: var(--dim); }
+  .steplab span { flex: 1; }
+  .shot { width: 150px; height: 78px; border-radius: 6px; background: var(--bg); position: relative; overflow: hidden; }
+  .bar { display: grid; grid-template-columns: 96px 1fr 34px; align-items: center; gap: 8px; font-size: 11.5px; margin: 3px 0; }
+  .bar i { height: 7px; border-radius: 3px; background: var(--red); box-shadow: 0 0 calc(8px * var(--glow)) var(--red); opacity: .9; }
+  .note { position: absolute; width: 280px; }
+  .note .n { font-family: "Bahnschrift"; font-size: 10px; color: var(--org); letter-spacing: .12em; }
+  .note .t { font-size: 12.5px; margin-top: 3px; line-height: 1.55; }
+  .note .e { font-size: 9.5px; color: var(--mute); margin-top: 3px; line-height: 1.45; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <pattern id="hexes" width="28" height="48.5" patternUnits="userSpaceOnUse">
+      <path d="M14 0 L28 8.08 L28 24.25 L14 32.33 L0 24.25 L0 8.08 Z M14 32.33 L14 48.5" fill="none" stroke="var(--hex)" stroke-width="1"/>
+    </pattern>
+    <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="var(--dot)"/></pattern>
+    <filter id="glow" filterUnits="userSpaceOnUse" x="-60" y="-60" width="1000" height="940">
+      <feGaussianBlur stdDeviation="3.2" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="26"/></filter>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="context-stroke"/>
+    </marker>
+  </defs>
+</svg>
+
+<!-- ======================================================= HERO 880x420 -->
+<div class="scene" id="hero" style="height:420px">
+  <svg class="layer" width="880" height="420"><rect width="880" height="420" fill="url(#hexes)"/><rect width="880" height="420" fill="url(#dots)"/></svg>
+  <svg class="layer" width="880" height="420" id="heroart"></svg>
+  <div style="position:absolute;left:52px;top:52px;width:430px">
+    <div class="din" style="font-size:10.5px;color:var(--org)">Feedback → Fix → Pull request</div>
+    <div class="serif" style="font-size:128px;font-weight:900;line-height:.92;margin-top:14px;transform:scaleX(.86);transform-origin:left;letter-spacing:.01em">MAGI</div>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:14px">
+      <i style="display:block;width:46px;height:2px;background:var(--org);box-shadow:0 0 calc(8px * var(--glow)) var(--org)"></i>
+      <span class="din" style="font-size:8.5px;color:var(--mute)">Melchior · Balthasar · Casper</span>
+    </div>
+    <div class="serif" style="font-size:22px;font-weight:700;margin-top:16px;line-height:1.32">User feedback in.<br>Reviewed pull requests out.</div>
+    <div style="font-size:13px;color:var(--mute);margin-top:10px;line-height:1.6">用户在飞书里报 Bug，三台 AI 修好、验过，<br>交给你一个 PR。合并永远由人来点。</div>
+    <div class="mono" style="margin-top:20px;font-size:12.5px"><span style="color:var(--org)">$</span> docker compose run --rm magi init</div>
+  </div>
+  <div class="din" style="position:absolute;left:20px;top:300px;transform:rotate(-90deg);transform-origin:left top;font-size:8px;color:var(--dim);white-space:nowrap">FB-0142 ▸ PR #318 ▸ review</div>
+  <div class="scan"></div>
+  <div class="stripe" style="bottom:0"></div>
+</div>
+
+<!-- ======================================================= PIPELINE 880x480 -->
+<div class="scene" id="pipeline" style="height:480px">
+  <svg class="layer" width="880" height="480"><rect width="880" height="480" fill="url(#hexes)"/><rect width="880" height="480" fill="url(#dots)"/></svg>
+  <svg class="layer" width="880" height="480" id="pipeart" font-size="11"></svg>
+  <div class="scan"></div>
+</div>
+
+<!-- ======================================================= SETUP 880x480 -->
+<div class="scene" id="doctor" style="height:480px">
+  <svg class="layer" width="880" height="480"><rect width="880" height="480" fill="url(#hexes)"/><rect width="880" height="480" fill="url(#dots)"/></svg>
+  <svg class="layer" width="880" height="480" id="track"></svg>
+  <div style="position:absolute;left:40px;top:38px;width:300px">
+    <div class="din" style="font-size:10px;color:var(--org)">Zero to running in three commands</div>
+    <div class="serif" style="font-size:30px;font-weight:900;margin-top:12px;line-height:1.28">三条命令，<br>从零到上线。</div>
+    <div style="margin-top:22px" id="cmds"></div>
+    <div style="margin-top:8px;font-size:11.5px;color:var(--mute);line-height:1.7">每一步填完当场验证。<br>答过的随时保存，中途退出下次接着来。</div>
+    <div style="margin-top:4px;font-size:9.5px;color:var(--dim)">Each answer is checked on the spot and saved as you go.</div>
+  </div>
+  <div style="position:absolute;left:372px;top:30px;width:478px;height:334px;border-radius:10px;background:var(--bg2);overflow:hidden;box-shadow:0 0 0 1px var(--line), 0 0 calc(40px * var(--glow)) rgba(242,138,42,.08)">
+    <div style="height:28px;display:flex;align-items:center;padding:0 12px;gap:6px;background:var(--bg3)">
+      <i style="width:9px;height:9px;border-radius:50%;background:var(--red);opacity:.85"></i>
+      <i style="width:9px;height:9px;border-radius:50%;background:var(--org);opacity:.85"></i>
+      <i style="width:9px;height:9px;border-radius:50%;background:var(--grn);opacity:.85"></i>
+      <span class="mono" style="font-size:10px;color:var(--dim);margin-left:8px">docker compose run --rm magi init</span>
+    </div>
+    <pre class="mono" id="term" style="margin:0;padding:10px 16px;font-size:11px;line-height:1.52;color:var(--ink)"></pre>
+  </div>
+  <div class="scan"></div>
+  <div class="stripe" style="bottom:0"></div>
+</div>
+
+<!-- ======================================================= CHAT 880x700 -->
+<div class="scene" id="chat" style="height:810px">
+  <svg class="layer" width="880" height="810"><rect width="880" height="810" fill="url(#hexes)"/><rect width="880" height="810" fill="url(#dots)"/></svg>
+  <svg class="layer" width="880" height="810" id="leaders"></svg>
+  <div style="position:absolute;left:40px;top:34px">
+    <div class="din" style="font-size:10px;color:var(--org)">What they sound like</div>
+    <div class="serif" style="font-size:24px;font-weight:900;margin-top:8px">绫波丽修 Bug，明日香管汇报。</div>
+    <div style="font-size:10.5px;color:var(--mute);margin-top:4px">Rei Ayanami fixes the bugs. Asuka Langley Soryu reports what users say. Both speak Chinese.</div>
+  </div>
+  <div id="col" style="position:absolute;left:40px;top:128px;width:470px">
+
+    <div class="msg" id="m1">
+      <svg width="34" height="34" id="av1"></svg>
+      <div style="flex:1">
+        <div class="who"><b>MAGI · 绫波丽</b>10:03</div>
+        <div class="card">
+          <div class="din" style="font-size:9.5px;color:var(--org)">Bug · FB-0142</div>
+          <div style="font-size:13.5px;margin-top:3px">Safari 上导出按钮没反应</div>
+          <div class="steps"><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i><i></i></div>
+          <div class="steplab"><span>排队</span><span>对齐</span><span>修复</span><span style="color:var(--org)">验收 · 第 2 轮</span><span>PR</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="msg" id="m2">
+      <svg width="34" height="34" id="av2"></svg>
+      <div style="flex:1">
+        <div class="who"><b>MAGI · 绫波丽</b>10:52</div>
+        <div class="bub">
+          FB-0142，修好了。<br>
+          原因：Safari 没有 showSaveFilePicker，一点就报错。<br>
+          改法：不支持时退回普通下载。快捷键那条也改了。<br>
+          PR #318。……请你看一下。
+          <div style="display:flex;gap:10px;margin-top:10px" id="shots"></div>
+        </div>
+        <div class="gloss">“FB-0142 is fixed. Cause: Safari has no showSaveFilePicker, so the click threw an error. Fix: fall back to a normal download; the keyboard shortcut too. PR #318. …Please take a look.”</div>
+      </div>
+    </div>
+
+    <div class="msg" id="m3">
+      <svg width="34" height="34" id="av3"></svg>
+      <div style="flex:1">
+        <div class="who"><b>EVA-02 · 明日香</b>20:00</div>
+        <div class="bub" style="border-left:3px solid var(--red)">
+          指挥官，今天的舆情。看仔细了，我只说一遍。
+          <div style="margin:8px 0 4px" id="bars"></div>
+          <div style="font-size:11.5px;color:var(--mute)">用户A：「导出一次要等半分钟，我都去泡了杯茶」</div>
+          <div style="margin-top:6px">哼，就这些。下次也交给我，别找那个人偶。</div>
+        </div>
+        <div class="gloss">“Commander, today's digest. Look carefully, I'm only saying this once.” … “Hmph. That's all. Leave the next one to me too, not that doll.”</div>
+      </div>
+    </div>
+  </div>
+  <div id="notes"></div>
+  <div class="scan"></div>
+  <div class="stripe" style="bottom:0"></div>
+</div>
+
+<script>
+const [scene, theme] = (location.hash.slice(1) || "hero-dark").split("-");
+if (theme === "light") document.documentElement.classList.add("light");
+document.getElementById(scene).classList.add("on");
+
+const hex = (cx, cy, r, rot = -90) => [0,1,2,3,4,5].map(i => {
+  const a = Math.PI / 180 * (60 * i + rot);
+  return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`;
+}).join(" ");
+const pt = (cx, cy, r, deg) => [cx + r * Math.cos(deg * Math.PI / 180), cy + r * Math.sin(deg * Math.PI / 180)];
+const arc = (cx, cy, r, a0, a1) => {
+  const [x0, y0] = pt(cx, cy, r, a0), [x1, y1] = pt(cx, cy, r, a1);
+  return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+};
+const node = (cx, cy, r, name, num, role, col, status, small) => `
+  <polygon points="${hex(cx, cy, r)}" fill="var(--bg2)" stroke="${col}" stroke-width="1.7" filter="url(#glow)"/>
+  <polygon points="${hex(cx, cy, r - 7)}" fill="none" stroke="${col}" stroke-opacity=".28"/>
+  <text x="${cx}" y="${cy - (status ? 10 : 4)}" text-anchor="middle" font-family="Bahnschrift" font-size="${small ? 9.5 : 10.5}" letter-spacing="1.3" fill="${col}">${name}</text>
+  <text x="${cx}" y="${cy + (status ? 5 : 12)}" text-anchor="middle" font-family="Bahnschrift" font-size="8" letter-spacing="1.2" fill="var(--mute)">${num} · ${role}</text>
+  ${status ? `<text x="${cx}" y="${cy + 24}" text-anchor="middle" font-family="Noto Serif JP, Noto Serif SC" font-weight="900" font-size="12" fill="var(--grn)" filter="url(#glow)">${status}</text>` : ""}`;
+
+/* ---------------------------------------------------------------- hero */
+if (scene === "hero") {
+  const C = [598, 206], R = 140;
+  let s = `<circle cx="${C[0]}" cy="${C[1]}" r="190" fill="var(--org)" opacity="calc(.13 * var(--glow))" filter="url(#soft)"/>`;
+  // 刻度环
+  for (let d = 0; d < 360; d += 5) {
+    const major = d % 30 === 0, [x0, y0] = pt(...C, R + 8, d), [x1, y1] = pt(...C, R + (major ? 18 : 12), d);
+    s += `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="var(--${major ? "org" : "line"})" stroke-opacity="${major ? .7 : 1}" stroke-width="${major ? 1.3 : 1}"/>`;
+  }
+  s += `<circle cx="${C[0]}" cy="${C[1]}" r="${R}" fill="none" stroke="var(--org)" stroke-opacity=".22"/>`;
+  s += `<circle cx="${C[0]}" cy="${C[1]}" r="${R - 14}" fill="none" stroke="var(--line)" stroke-dasharray="2 6"/>`;
+  // 发光弧段：一圈一圈的回路
+  s += `<g fill="none" filter="url(#glow)" stroke-linecap="round">
+    <path d="${arc(...C, R, 200, 262)}" stroke="var(--org2)" stroke-width="2.4"/>
+    <path d="${arc(...C, R, 300, 332)}" stroke="var(--blu)" stroke-width="2"/>
+    <path d="${arc(...C, R, 20, 70)}" stroke="var(--grn)" stroke-width="2"/>
+    <path d="${arc(...C, R - 14, 100, 160)}" stroke="var(--org)" stroke-width="1.4" stroke-opacity=".8"/>
+  </g>`;
+  // 三台所在的轨道
+  s += `<circle cx="${C[0]}" cy="${C[1]}" r="92" fill="none" stroke="var(--org)" stroke-opacity=".35" stroke-dasharray="3 4"/>`;
+  const N = [pt(...C, 92, -90), pt(...C, 92, 150), pt(...C, 92, 30)];
+  s += `<g stroke="var(--org)" stroke-width="1.3" fill="none" filter="url(#glow)" opacity=".85">
+    <path d="M${N[0]} L${N[1]} L${N[2]} Z"/></g>`;
+  s += node(N[0][0], N[0][1], 48, "MELCHIOR", "1", "ALIGN", "var(--blu)", "承認");
+  s += node(N[1][0], N[1][1], 48, "BALTHASAR", "2", "BUILD", "var(--org)", "承認");
+  s += node(N[2][0], N[2][1], 48, "CASPER", "3", "VERIFY", "var(--grn)", "承認");
+  s += `<text x="${C[0]}" y="${C[1] + 26}" text-anchor="middle" font-family="Noto Serif JP, Noto Serif SC" font-weight="900" font-size="22" fill="var(--grn)" filter="url(#glow)">可決</text>
+        <text x="${C[0]}" y="${C[1] + 40}" text-anchor="middle" font-size="8.5" fill="var(--mute)">全会一致 · 3/3</text>`;
+  // 环上的读数
+  const readout = (deg, ty, title, col, sub) => {
+    const [x0, y0] = pt(...C, R + 20, deg);
+    return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} L762 ${ty - 3} H770" stroke="var(--dim)" fill="none"/>
+      <circle cx="${x0.toFixed(1)}" cy="${y0.toFixed(1)}" r="2" fill="var(--${col})"/>
+      <text x="774" y="${ty}" class="din" font-size="8" letter-spacing="1" fill="var(--${col})">${title}</text>
+      <text x="774" y="${ty + 11}" class="din" font-size="7" letter-spacing=".8" fill="var(--dim)">${sub}</text>`;
+  };
+  s += readout(-32, 124, "Round 2 / 8", "org2", "build ⇄ verify");
+  s += readout(-6, 190, "Typecheck ok", "blu", "run by the script");
+  s += readout(18, 256, "Tests 14 / 14", "grn", "new one fails before");
+  // PR
+  s += `<g transform="translate(${C[0] - 118},${C[1] + 170})">
+    <path d="M17 0 H219 A17 17 0 0 1 219 34 H17 A17 17 0 0 1 17 0 Z" fill="var(--bg2)" stroke="var(--grn)" stroke-opacity=".7"/>
+    <circle cx="18" cy="17" r="5" fill="var(--grn)" filter="url(#glow)"/>
+    <text x="32" y="15" font-size="10.5" fill="var(--ink)" class="mono">PR #318 · fix(export): Safari</text>
+    <text x="32" y="27" font-size="8.5" fill="var(--mute)">ready for review · before / after shots</text></g>`;
+  s += `<line x1="${C[0]}" y1="${C[1] + 112}" x2="${C[0]}" y2="${C[1] + 168}" stroke="var(--grn)" stroke-opacity=".6" stroke-dasharray="2 3"/>`;
+  // 右上角
+  s += `<rect x="742" y="22" width="112" height="6" fill="url(#warn)"/>`;
+  s += `<text x="854" y="44" text-anchor="end" class="din" font-size="8" fill="var(--dim)">sys · 3 / 3 online</text>`;
+  // 竖排
+  s += `<text x="858" y="282" font-family="Noto Serif JP, Noto Serif SC" font-weight="900" font-size="13" fill="var(--org)" opacity=".85" style="writing-mode:vertical-rl;letter-spacing:6px">三賢者</text>`;
+  document.getElementById("heroart").innerHTML =
+    `<defs><pattern id="warn" width="12" height="6" patternUnits="userSpaceOnUse" patternTransform="skewX(-45)"><rect width="6" height="6" fill="var(--org)"/></pattern></defs>` + s;
+}
+
+/* ---------------------------------------------------------------- pipeline */
+if (scene === "pipeline") {
+  let s = "";
+  s += `<g class="din" font-size="8.5" fill="var(--dim)">
+    <text x="34" y="34">01 · Sources</text><text x="196" y="34">02 · Sort</text>
+    <text x="352" y="34">03 · The three</text><text x="738" y="34">04 · People</text></g>
+    <path d="M30 44 H850" stroke="var(--line)"/>`;
+  const src = [["反馈表单", "feedback form"], ["用户群截图", "chat screenshots"], ["群里问它", "ask in the group"], ["巡检、没人认领的 Bug", "site scans, unclaimed bugs"]];
+  src.forEach(([zh, en], i) => {
+    const y = 86 + i * 52;
+    s += `<polygon points="${hex(38, y - 4, 4)}" fill="var(--org)" opacity=".8"/>
+      <text x="50" y="${y}" fill="var(--ink)" font-size="12">${zh}</text>
+      <text x="50" y="${y + 16}" fill="var(--mute)" font-size="9">${en}</text>
+      <path d="M${i === 3 ? 182 : 150} ${y - 4} C180 ${y - 4} 176 150 200 150" stroke="var(--dim)" fill="none"/>`;
+  });
+  // 分拣
+  s += `<circle cx="232" cy="150" r="44" fill="var(--org)" opacity="calc(.14 * var(--glow))" filter="url(#soft)"/>
+    <polygon points="${hex(232, 150, 30)}" fill="var(--bg2)" stroke="var(--org)" stroke-width="1.6" filter="url(#glow)"/>
+    <text x="232" y="155" text-anchor="middle" class="serif" font-weight="900" font-size="14" fill="var(--org)">分拣</text>
+    <text x="232" y="200" text-anchor="middle" font-size="10" fill="var(--ink)">分拣 · 查重 · 发卡片</text>
+    <text x="232" y="214" text-anchor="middle" font-size="8.5" fill="var(--mute)">sort, dedupe, one card each</text>`;
+  s += `<path d="M262 150 H350" stroke="var(--org)" stroke-width="1.5" marker-end="url(#arr)" filter="url(#glow)"/>
+    <text x="304" y="142" text-anchor="middle" font-size="9.5" fill="var(--org)">Bug</text>`;
+  // 三台
+  s += `<rect x="352" y="86" width="388" height="128" rx="64" fill="var(--org)" opacity="calc(.06 * var(--glow))" filter="url(#soft)"/>`;
+  s += node(406, 150, 52, "MELCHIOR", "1", "对齐", "var(--blu)", "", true);
+  s += node(546, 150, 52, "BALTHASAR", "2", "修复", "var(--org)", "", true);
+  s += node(688, 150, 52, "CASPER", "3", "验收", "var(--grn)", "", true);
+  s += `<path d="M458 150 H490" stroke="var(--blu)" stroke-width="1.4" marker-end="url(#arr)"/>`;
+  // 回路 1：修复 ⇄ 验收
+  s += `<path d="M574 104 C598 74 636 74 660 104" stroke="var(--org)" stroke-width="1.4" fill="none" marker-end="url(#arr)" filter="url(#glow)"/>
+    <path d="M660 196 C636 226 598 226 574 196" stroke="var(--grn)" stroke-width="1.4" fill="none" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+    <text x="617" y="146" text-anchor="middle" font-size="10" fill="var(--ink)">⇄</text>
+    <text x="617" y="160" text-anchor="middle" font-size="8.5" fill="var(--mute)">≤ 8 轮</text>
+    <text x="617" y="234" text-anchor="middle" font-size="8.5" fill="var(--grn)">打回 · send back</text>`;
+  // PR
+  s += `<path d="M740 150 H762" stroke="var(--grn)" stroke-width="1.5" marker-end="url(#arr)"/>
+    <circle cx="792" cy="150" r="40" fill="var(--grn)" opacity="calc(.14 * var(--glow))" filter="url(#soft)"/>
+    <circle cx="792" cy="150" r="25" fill="var(--bg2)" stroke="var(--grn)" stroke-width="1.6" filter="url(#glow)"/>
+    <text x="792" y="154" text-anchor="middle" class="din" font-size="10.5" fill="var(--grn)">PR</text>
+    <text x="792" y="194" text-anchor="middle" font-size="10.5" fill="var(--ink)">人来 review、合并</text>
+    <text x="792" y="208" text-anchor="middle" font-size="8.5" fill="var(--mute)">a person merges</text>`;
+  // 回路 2：review 意见
+  s += `<path d="M792 125 C792 58 600 52 556 94" stroke="var(--vio)" stroke-width="1.2" fill="none" stroke-dasharray="3 3" marker-end="url(#arr)"/>
+    <text x="700" y="64" font-size="9" fill="var(--vio)">review 意见 → 同一分支再改一轮</text>`;
+  // 时限
+  s += `<g transform="translate(352,262)" font-size="9.5">
+    <text class="din" font-size="8" fill="var(--dim)">Time limit · minutes</text>
+    ${[["对齐", "blu", 62, "25 · 最多 60", true], ["修复", "org", 150, "60 / 每轮", false], ["验收", "grn", 75, "30 · 返工 60", true]].map(([n, c, w, t, cap], i) => `
+      <g transform="translate(0,${14 + i * 19})">
+        <text y="9" fill="var(--${c})">${n}</text>
+        <rect x="40" y="1" width="${w}" height="9" rx="2" fill="var(--${c})" filter="url(#glow)" opacity=".95"/>
+        ${cap ? `<rect x="40" y="1" width="150" height="9" rx="2" fill="none" stroke="var(--${c})" stroke-opacity=".5" stroke-dasharray="2 2"/>` : ""}
+        <text x="198" y="9" fill="var(--mute)">${t}</text></g>`).join("")}
+  </g>`;
+  // 意见 → EVA-02
+  s += `<path d="M232 222 V350 H340" stroke="var(--red)" stroke-width="1.4" fill="none" marker-end="url(#arr)"/>
+    <text x="246" y="342" font-size="9.5" fill="var(--red)">意见 opinion</text>
+    <path d="M232 222 V398 H262" stroke="var(--dim)" stroke-width="1" fill="none" stroke-dasharray="3 3"/>
+    <text x="268" y="401" font-size="9" fill="var(--dim)">无效 / 重复 → 不处理 · noise, duplicates</text>
+    <circle cx="372" cy="350" r="34" fill="var(--red)" opacity="calc(.16 * var(--glow))" filter="url(#soft)"/>
+    <polygon points="${hex(372, 350, 23)}" fill="var(--bg2)" stroke="var(--red)" stroke-width="1.5" filter="url(#glow)"/>
+    <text x="372" y="354" text-anchor="middle" class="din" font-size="9" fill="var(--red)">02</text>
+    <text x="406" y="346" font-size="12" fill="var(--ink)">EVA-02 · 舆情汇报</text>
+    <text x="406" y="362" font-size="9" fill="var(--mute)">隐去名字，按人数排，原话照抄 · names hidden, ranked by headcount</text>
+    <path d="M714 350 H762" stroke="var(--red)" stroke-width="1.3" marker-end="url(#arr)"/>
+    <text x="792" y="348" text-anchor="middle" font-size="10.5" fill="var(--ink)">团队群</text>
+    <text x="792" y="362" text-anchor="middle" font-size="8.5" fill="var(--mute)">team group</text>`;
+  // 回路 3：每天提醒交截图
+  s += `<path d="M792 372 V430 H18 V140 H28" stroke="var(--red)" stroke-width="1.1" fill="none" stroke-dasharray="5 4" stroke-opacity=".75" marker-end="url(#arr)"/>
+    <text x="420" y="424" text-anchor="middle" font-size="9" fill="var(--red)">每天提醒大家交截图 → 截图进来 → 下一份汇报 · daily reminder → screenshots → next report</text>`;
+  s += `<path d="M30 448 H850" stroke="var(--line)"/>
+    <text x="34" y="466" class="din" font-size="8.5" fill="var(--dim)">Feishu / Lark bots · Codex CLI agents · GitHub pull requests</text>
+    <text x="850" y="466" text-anchor="end" class="din" font-size="8.5" fill="var(--dim)">never merged by a bot</text>`;
+  document.getElementById("pipeart").innerHTML = s;
+}
+
+/* ---------------------------------------------------------------- setup */
+if (scene === "doctor") {
+  document.getElementById("cmds").innerHTML = [
+    ["init", "配置向导，八步接好", "set-up wizard"], ["doctor", "随时体检", "check everything"], ["up -d", "常驻运行，崩了自己起来", "run, restart on crash"]
+  ].map(([c, d, e], i) => `<div style="display:flex;align-items:baseline;gap:10px;margin-bottom:12px;line-height:1.35">
+      <span class="din" style="font-size:10px;color:var(--dim)">0${i + 1}</span>
+      <span class="mono" style="font-size:13px;color:var(--org);width:54px">${c}</span>
+      <span style="display:block"><span style="display:block;font-size:12.5px">${d}</span><span style="display:block;font-size:9.5px;color:var(--mute)">${e}</span></span></div>`).join("");
+  const G = s => `<span style="color:var(--grn)">✓</span> ${s}`;
+  const H = s => `<span style="color:var(--org)">━━ ${s}</span>`;
+  const D = s => `<span style="color:var(--mute)">${s}</span>`;
+  const pad = (s, n) => s + " ".repeat(Math.max(0, n - [...s].reduce((w, ch) => w + (ch.charCodeAt(0) > 255 ? 2 : 1), 0)));
+  document.getElementById("term").innerHTML = [
+    H("2/8 让机器人收得到消息"),
+    D("   已经替你的应用连上飞书。去私聊机器人说一句。"),
+    "  " + G("收到了：「在吗」。事件订阅和权限都通了"),
+    H("3/8 运维群"),
+    D("    1. 产品反馈群     2. 闲聊"),
+    "  选运维群（填编号）：<span style='color:var(--org)'>1</span>",
+    "  " + G("运维群选好了"),
+    H("6/8 要修的代码仓库"),
+    "  " + G("能访问 acme/site"),
+    D("   看了一眼仓库：Node 项目，用 pnpm，有类型检查"),
+    H("体检"),
+    "  " + G(pad("该填的都填了", 22)) + G("「用户反馈」表字段齐全"),
+    "  " + G(pad("gpt-4o-mini 能用", 22)) + G("机器人在运维群里"),
+    "  " + G(pad("gpt-4o 能用", 22)) + G("Codex 已登录"),
+    "",
+    `  <span style="color:var(--grn)">全部通过。</span>让三台开始修 Bug 吗？ [Y/n]：<span style='color:var(--org)'>y</span>`,
+    `  <span style="color:var(--org)">▲ 配好了。</span>最后一步：docker compose up -d`,
+  ].join("\n");
+  // 底部：八步的进度轨
+  const steps = [["飞书应用", "Feishu app"], ["收消息", "messages"], ["运维群", "group"], ["多维表格", "Base"],
+                 ["模型", "models"], ["代码仓库", "repository"], ["项目", "project"], ["Codex · 人设", "Codex, persona"]];
+  const x0 = 70, x1 = 810, y = 402, step = (x1 - x0) / 7;
+  let s = `<path d="M${x0} ${y} H${x1}" stroke="var(--org)" stroke-width="1.6" filter="url(#glow)" opacity=".8"/>`;
+  steps.forEach(([zh, en], i) => {
+    const x = x0 + i * step;
+    s += `<polygon points="${hex(x, y, 12)}" fill="var(--bg)" stroke="var(--org)" stroke-width="1.5" filter="url(#glow)"/>
+      <text x="${x}" y="${y + 3.5}" text-anchor="middle" font-family="Bahnschrift" font-size="9.5" fill="var(--org)">${i + 1}</text>
+      <text x="${x}" y="${y + 30}" text-anchor="middle" font-size="10.5" fill="var(--ink)">${zh}</text>
+      <text x="${x}" y="${y + 43}" text-anchor="middle" font-size="8.5" fill="var(--mute)">${en}</text>`;
+  });
+  s += `<text x="${x1 + 30}" y="${y - 24}" text-anchor="end" class="din" font-size="8" fill="var(--dim)">init · 8 steps</text>`;
+  document.getElementById("track").innerHTML = s;
+}
+
+/* ---------------------------------------------------------------- chat */
+if (scene === "chat") {
+  const av = (id, label, col) => document.getElementById(id).innerHTML =
+    `<polygon points="${hex(17, 17, 15.5)}" fill="var(--bg2)" stroke="${col}" stroke-width="1.6" filter="url(#glow)"/>
+     <text x="17" y="21" text-anchor="middle" font-family="Bahnschrift" font-size="10.5" fill="${col}">${label}</text>`;
+  av("av1", "00", "var(--blu)"); av("av2", "00", "var(--blu)"); av("av3", "02", "var(--red)");
+  // 修复前后
+  const shot = (ok) => `<div><div class="shot">
+      <div style="height:12px;background:var(--bg3)"></div>
+      <div style="position:absolute;left:12px;top:22px;width:60px;height:6px;border-radius:3px;background:var(--line)"></div>
+      <div style="position:absolute;left:12px;top:34px;width:90px;height:6px;border-radius:3px;background:var(--line)"></div>
+      <div style="position:absolute;left:12px;top:50px;padding:2px 8px;border-radius:4px;font-size:8.5px;color:#fff;background:var(--blu)">导出</div>
+      <div style="position:absolute;right:8px;bottom:8px;padding:3px 7px;border-radius:4px;font-size:8px;color:#fff;background:var(--${ok ? "grn" : "red"});box-shadow:0 0 calc(10px * var(--glow)) var(--${ok ? "grn" : "red"})">${ok ? "✓ 已下载 report.csv" : "TypeError"}</div>
+    </div><div style="font-size:9.5px;color:var(--mute);margin-top:4px">${ok ? "修复后 · after" : "修复前 · before"}</div></div>`;
+  document.getElementById("shots").innerHTML = shot(false) + shot(true);
+  document.getElementById("bars").innerHTML = [["导出太慢", 7], ["想要深色模式", 4], ["新手引导看不懂", 3]].map(([t, n]) =>
+    `<div class="bar"><span>${t}</span><i style="width:${n / 7 * 100}%"></i><span style="color:var(--mute)">${n} 人</span></div>`).join("") +
+    `<div style="font-size:11px;color:var(--red);opacity:.85;margin-top:2px">（三个人卡在同一步，你们的说明写得也太烂了吧。）</div>`;
+  // 右边的批注 + 引线
+  const notes = [
+    ["m1", 18, "01", "每条反馈一张卡片", "进度跟着变：排队 → 对齐 → 修复 → 验收 → PR", "One card per report, updated as the work moves."],
+    ["m2", 60, "02", "修好了就报", "原因、改法、修复前后截图、PR 链接，一条消息说完", "The fix report: cause, change, before/after, and the PR."],
+    ["m3", 60, "03", "按人数排的舆情汇报", "人数、原话来自数据，名字换成用户 A/B；角色只管语气", "The digest: counts and quotes come from the data; the persona only sets the tone."],
+  ];
+  const sc = document.getElementById("chat").getBoundingClientRect();
+  let lines = "", html = "";
+  notes.forEach(([id, dy, n, t, d, e]) => {
+    const r = document.getElementById(id).getBoundingClientRect();
+    const y = r.top - sc.top + dy, xL = r.right - sc.left;
+    html += `<div class="note" style="left:572px;top:${y - 8}px"><div class="n">${n}</div><div class="t">${t}</div><div class="t" style="font-size:11px;color:var(--mute);margin-top:1px">${d}</div><div class="e">${e}</div></div>`;
+    lines += `<path d="M${xL + 8} ${y} H548 L560 ${y - 4} H566" stroke="var(--org)" stroke-opacity=".7" fill="none"/>
+      <circle cx="${xL + 8}" cy="${y}" r="2.5" fill="var(--org)" filter="url(#glow)"/>`;
+  });
+  const last = document.getElementById("m3").getBoundingClientRect();
+  html += `<div class="note" style="left:572px;top:${last.bottom - sc.top - 64}px"><div class="n">04</div><div class="t">头像自己准备</div><div class="e">No character images are included: bring your own avatars. Or switch to the plain persona.</div></div>`;
+  document.getElementById("notes").innerHTML = html;
+  document.getElementById("leaders").innerHTML = lines;
+}
+</script>
+</body>
+</html>

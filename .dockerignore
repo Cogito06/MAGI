@@ -1,0 +1,16 @@
+.git
+config/
+data/
+work/
+node_modules/
+secrets.env
+*.env
+!config.example.env
+*.log
+*.out
+*.lock
+*.pid
+__pycache__/
+docs/
+tests/
+.github/

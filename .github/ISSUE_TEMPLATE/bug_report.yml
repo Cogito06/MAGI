@@ -1,0 +1,19 @@
+name: Bug report
+description: Something MAGI did wrong
+body:
+  - type: textarea
+    attributes:
+      label: What happened
+      description: What you expected, what happened instead, and how to make it happen again.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: doctor output
+      description: Output of `docker compose run --rm magi doctor` (it shows no keys).
+      render: text
+  - type: textarea
+    attributes:
+      label: Logs
+      description: The relevant lines from ./data/*.log. Remove anything private first.
+      render: text
