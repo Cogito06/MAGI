@@ -16,6 +16,7 @@ You get a pull request with before/after screenshots. A person always does the m
 [![Feishu / Lark](https://img.shields.io/badge/Feishu%20%2F%20Lark-bots-f28a2a)](docs/feishu.en.md)
 [![Codex CLI](https://img.shields.io/badge/agents-Codex%20CLI-f28a2a)](https://github.com/openai/codex)
 
+**[How it works, in one page →](https://cogito06.github.io/MAGI/)** (in Chinese)<br>
 English · [中文](README.zh-CN.md)
 
 </div>
@@ -165,6 +166,7 @@ python3 cli.py run                               # or use scripts/magi.service w
 | [`scan.py`](scan.py), [`shot.mjs`](shot.mjs) | Site scans and before/after screenshots, with Playwright |
 | [`digest/`](digest) | The user-opinion digest, reminders, and the digest bot's chat |
 | [`personas/`](personas) | Voices and skill lists for both bots |
+| [`site/`](site) | The one-page overview at [cogito06.github.io/MAGI](https://cogito06.github.io/MAGI/), published by GitHub Pages |
 | [`docs/`](docs) | [Feishu setup](docs/feishu.en.md), [table layout](docs/tables.md) |
 | [`tests/`](tests) | The set-up wizard end to end, against a fake Feishu, model API and GitHub |
 

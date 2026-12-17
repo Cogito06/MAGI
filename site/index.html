@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAGI · 反馈处理系统</title>
+<meta name="description" content="MAGI：用户在飞书群里报 Bug，三台 Codex 对齐、修复、验收，谈拢了开 PR；意见由 EVA-02 整理成汇报。开源，跑在你自己的服务器上。">
+<meta property="og:title" content="MAGI · 反馈处理系统">
+<meta property="og:description" content="用户在飞书群里报 Bug，三台 Codex 对齐、修复、验收，谈拢了开 PR。开源，三条命令部署。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cogito06.github.io/MAGI/">
+<meta name="theme-color" content="#0d0a08">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 60'%3E%3Cpolygon points='26,2 50,15 50,45 26,58 2,45 2,15' fill='%230d0a08' stroke='%23f28a2a' stroke-width='4'/%3E%3Ctext x='26' y='38' text-anchor='middle' font-family='monospace' font-size='20' font-weight='700' fill='%23f28a2a'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+SC:wght@400;700&family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE EVA-flavoured ops console: tech feel, anime feel; pilots shown as 00 / 02 hex marks, no character art
+   IDEA a NERV operations board: warning stripe, breadcrumb bar, FIG panels, hexagonal intelligence desk
+   PICTURE FIG.00 data-flow map with dashed lines per line of work, avatars inside the MAGI and EVA-02 boxes
+   COLOUR warm black ground, NERV orange for the repair line, red for the opinion line, violet for rework; MELCHIOR blue, BALTHASAR orange, CASPER green, same as the README art
+   TYPE Noto Serif SC 900 titles, Noto Sans SC text, JetBrains Mono for codes and labels
+   LAYOUT title left with summary and avatars right, number strip, then full-width figure; phone stacks, figure scrolls sideways */
+:root{color-scheme:dark;--bg:#0d0a08;--panel:#15110d;--ink:#f3e6d3;--mute:#a39684;--dim:#6f6558;--line:#3a3128;--org:#f28a2a;--red:#e8453a;--vio:#8f7cf0;--grn:#3fb56a;--rei:#7fb2ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip;background-image:radial-gradient(ellipse at 20% 0%,rgba(242,138,42,.10),transparent 55%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0L56 16v32L28 64 0 48V16zM28 64v33' fill='none' stroke='%23f28a2a' stroke-opacity='.05'/%3E%3C/svg%3E")}
+.stripe{height:10px;background:repeating-linear-gradient(-45deg,var(--org) 0 12px,#000 12px 24px)}
+.band{padding-block:clamp(26px,3.5vw,52px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;letter-spacing:.12em}
+.crumb{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;font-size:13px;color:var(--mute);padding-top:16px}
+.crumb b{color:var(--org)}
+.crumb .sep{color:var(--dim);margin:0 8px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--grn);margin-right:8px;vertical-align:1px}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px 48px;align-items:center;margin-top:34px}
+.eyebrow{font-size:13px;color:var(--org);letter-spacing:.3em}
+h1{font-family:"Noto Serif SC",serif;font-weight:900;font-size:clamp(48px,7.4vw,92px);line-height:1;margin:10px 0 14px;color:var(--ink);text-shadow:0 0 30px rgba(242,138,42,.15)}
+.sub{font-family:"Noto Serif SC",serif;font-weight:900;font-size:clamp(24px,3vw,36px);color:var(--org);margin:0}
+.intro{color:#cbbfae;font-size:16.5px;margin:0}
+.intro b{color:var(--ink)}
+.pilots{display:flex;flex-wrap:wrap;gap:16px 30px;margin-top:20px}
+.pl{display:flex;align-items:center;gap:12px}
+.hx{width:66px;aspect-ratio:1/1.1547;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);padding:3px}
+.hx{container-type:inline-size}
+.hx .mk{width:100%;height:100%;display:grid;place-items:center;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:radial-gradient(circle at 50% 38%,#2a1d12,#0d0a08 72%);font-family:"JetBrains Mono",monospace;font-weight:700;font-size:34cqw;letter-spacing:.02em;line-height:1}
+.hx.r .mk{color:var(--rei);text-shadow:0 0 14px rgba(127,178,255,.75)}.hx.a .mk{color:#ff8a7f;text-shadow:0 0 14px rgba(232,69,58,.75)}
+.hx{box-shadow:none;filter:drop-shadow(0 0 10px rgba(242,138,42,.18))}
+.hx.r{background:var(--rei)}.hx.a{background:var(--red)}
+.pl small{display:block;font-size:12px;color:var(--mute)}
+.pl strong{font-family:"Noto Serif SC",serif;font-size:19px}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--line);margin-top:34px;background:rgba(21,17,13,.7)}
+.stats div{padding:16px 18px;border-right:1px solid var(--line)}
+.stats div:last-child{border-right:0}
+.stats b{display:block;font-family:"JetBrains Mono",monospace;font-size:clamp(22px,2.4vw,28px);color:var(--org);line-height:1.2;white-space:nowrap}
+.stats span{font-size:13.5px;color:#cbbfae}
+.fig{border:1px solid var(--line);background:rgba(13,10,8,.85);margin-top:26px}
+.fighead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;padding:12px 16px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--mute)}
+.fighead b{color:var(--org)}
+.figbody{overflow-x:auto}
+.figbody svg{display:block;width:100%;min-width:860px;height:auto}
+svg text{font-family:"Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+svg .m{font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:.14em;fill:#8a7f70}
+svg .sf{font-family:"Noto Serif SC",serif;font-weight:700}
+svg .s{font-size:11.5px;fill:#b4a794}
+svg .lo{font-size:11.5px;fill:var(--org)}
+svg .lr{font-size:11.5px;fill:#ff8a7f}
+svg .lv{font-size:11.5px;fill:#b6a9ff}
+svg .bg{paint-order:stroke;stroke:#0d0a08;stroke-width:5px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 26px;padding:12px 16px;border-top:1px solid var(--line);font-size:13px;color:#cbbfae}
+.legend i{display:inline-block;width:24px;height:0;border-top:2px dashed;vertical-align:4px;margin-right:8px}
+.hint{font-size:13px;color:var(--mute);padding:0 16px 10px}
+@media(min-width:900px){.hint{display:none}}
+h2{font-family:"Noto Serif SC",serif;font-weight:900;font-size:clamp(26px,3vw,36px);line-height:1.2;margin:6px 0 10px;text-wrap:balance}
+h3{font-family:"Noto Serif SC",serif;font-size:18px;margin:0 0 6px;line-height:1.35}
+p{margin:0 0 10px}
+.lede{max-width:48em;color:#cbbfae}
+.label{font-size:12.5px;color:var(--mute)}.label b{color:var(--org)}
+.tl{display:grid;gap:9px;margin-top:18px}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.5em;gap:12px;align-items:center;font-size:15px}
+.bar{height:22px;border:1px solid currentColor;background:repeating-linear-gradient(-45deg,color-mix(in srgb,currentColor 55%,transparent) 0 6px,transparent 6px 10px)}
+.row .v{text-align:right;white-space:nowrap;font-family:"JetBrains Mono",monospace;color:var(--org)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px;margin-top:20px}
+.card{background:var(--panel);border:1px solid var(--line);padding:18px 20px}
+.card .k{font-family:"JetBrains Mono",monospace;font-size:12px;letter-spacing:.14em;margin-bottom:8px;display:block}
+.k.o{color:var(--org)}.k.r{color:#ff8a7f}.k.b{color:var(--rei)}
+.card ul{margin:6px 0 0;padding-left:1.2em}.card li{margin:4px 0}
+.ask{display:grid;grid-template-columns:70px minmax(0,1fr);gap:16px;align-items:start}
+.never{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin-top:14px}
+.never div{border:1px dashed var(--red);padding:10px 14px;font-size:15px}
+.never b{display:block;font-family:"JetBrains Mono",monospace;font-size:12px;letter-spacing:.14em;color:#ff8a7f}
+.yk{background:#000;border-top:1px solid var(--line)}
+.ygrid{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:28px;align-items:center}
+.ytitle{font-family:"Noto Serif SC",serif;font-weight:900;font-size:clamp(46px,7vw,88px);line-height:1;margin:0;color:var(--ink)}
+.ysub{font-family:"Noto Serif SC",serif;font-weight:900;font-size:clamp(24px,3vw,36px);color:var(--org);margin:10px 0 14px}
+.yav{width:200px;padding:4px}
+.lanes{display:grid;gap:10px;margin-top:24px}
+.lane{display:grid;grid-template-columns:6em minmax(0,1fr);gap:12px;align-items:center}
+.track{position:relative;height:40px;border:1px solid var(--line);background:#0b0907}
+.job{position:absolute;top:5px;height:28px;font-size:13px;line-height:26px;padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid}
+.j1{border-color:var(--org);background:rgba(242,138,42,.18)}
+.jh{border-color:var(--rei);background:rgba(127,178,255,.14)}.jv{border-color:var(--vio);background:rgba(143,124,240,.2)}
+.wait{position:absolute;top:19px;height:0;border-top:2px dashed var(--vio)}
+.foot{color:var(--mute);font-size:14px}
+.sec{position:relative;border-top:1px solid var(--line)}
+.sec::before{content:"";position:absolute;left:max(5vw,16px);top:-1px;width:72px;height:2px;background:var(--org)}
+.trace{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cg fill='none' stroke='%23f28a2a' stroke-opacity='.07'%3E%3Cpath d='M0 46H130L160 76H360M46 0V100L76 130V360M210 0V36L240 66H360M0 250H90L120 220H250L280 250H360M300 360V290L270 260'/%3E%3C/g%3E%3Cg fill='%23f28a2a' fill-opacity='.10'%3E%3Ccircle cx='130' cy='46' r='3'/%3E%3Ccircle cx='76' cy='130' r='3'/%3E%3Ccircle cx='240' cy='66' r='3'/%3E%3Ccircle cx='120' cy='220' r='3'/%3E%3Ccircle cx='270' cy='260' r='3'/%3E%3C/g%3E%3C/svg%3E")}
+.nav{position:sticky;top:0;z-index:5;background:rgba(13,10,8,.95);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;flex-wrap:wrap;gap:2px 28px;padding:0}
+.nav-in{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.nav a{color:#cbbfae;text-decoration:none;font-size:13px;padding:11px 0 9px;border-bottom:2px solid transparent}
+.nav a b{color:var(--org);margin-right:6px}
+.nav a:hover,.nav a:focus-visible,.nav a.on{color:var(--ink);border-bottom-color:var(--org);outline:none}
+.shint{display:none;font-size:13px;color:var(--mute);margin-top:6px}
+@media(max-width:940px){.shint{display:block}}
+section[id]{scroll-margin-top:48px}
+.shead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 22px;align-items:end;margin-bottom:22px}
+.snum{font-family:"JetBrains Mono",monospace;font-weight:700;font-size:clamp(46px,6vw,76px);line-height:.85;color:transparent;-webkit-text-stroke:1.2px var(--org);grid-row:span 2}
+.skick{font-size:12.5px;color:var(--mute)}
+.skick b{color:var(--org)}
+.shead h2{margin:2px 0 0}
+.slede{max-width:50em;color:#cbbfae;margin:0 0 28px}
+.scroller{overflow-x:auto}
+.scroller svg{display:block;width:100%;min-width:900px;height:auto}
+.finding{font-family:"Noto Serif SC",serif;font-weight:700;font-size:clamp(18px,2vw,22px);margin:34px 0 12px}
+.finding em{font-style:normal;color:var(--org)}
+.tbar{display:flex;height:34px;gap:2px}
+.tbar div{display:flex;align-items:center;justify-content:center;font-family:"JetBrains Mono",monospace;font-size:13px;font-weight:700;color:#140d06;min-width:0;overflow:hidden}
+.tleg{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:12px;font-size:14px;color:#cbbfae}
+.tleg i{display:inline-block;width:10px;height:10px;margin-right:7px}
+.tleg b{font-family:"JetBrains Mono",monospace;color:var(--ink);margin-left:6px;font-weight:500}
+.tnote{font-size:13.5px;color:var(--mute);margin-top:8px}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.unit{padding:2px 30px 6px;border-left:1px solid var(--line);display:flex;flex-direction:column}
+.unit dl{margin-top:auto!important}
+.unit:first-child{border-left:0;padding-left:0}
+.unit svg{width:52px;height:60px;display:block;margin-bottom:14px;filter:drop-shadow(0 0 9px var(--u))}
+.ucode{font-size:13px}
+.unit h3{font-size:34px;margin:2px 0 4px;font-weight:900}
+.umodel{font-size:12.5px;color:var(--mute);margin-bottom:12px}
+.unit p{color:#d8ccba;font-size:15.5px}
+.unit dl{margin:14px 0 0;display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px 12px;font-size:14.5px;border-top:1px dashed var(--line);padding-top:14px}
+.unit dt{color:var(--org);font-family:"Noto Serif SC",serif;font-weight:700}
+.unit dd{margin:0;color:#cbbfae}
+.lim{margin-top:6px}
+.limleg{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:13.5px;color:#cbbfae;margin-bottom:16px}
+.limleg i{display:inline-block;width:14px;height:10px;margin-right:7px;vertical-align:0}
+.k1{background:var(--org)}.k2{background:rgba(242,138,42,.38)}.k3{background:rgba(242,138,42,.12);border-right:2px solid rgba(242,138,42,.6)}.k4{width:10px!important;height:10px;background:var(--grn);border-radius:50%}
+.lrow{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:16px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
+.lrow .n{font-family:"Noto Serif SC",serif;font-weight:700;font-size:16px;line-height:1.3}
+.lrow .n small{display:block;font-family:"JetBrains Mono",monospace;font-weight:500;font-size:11.5px;letter-spacing:.1em}
+.ltrack{position:relative;height:46px}
+.ltrack .bg{position:absolute;left:0;right:0;top:8px;height:18px;background:#16120e}
+.ltrack .z{position:absolute;left:0;top:8px;height:18px}
+.z3{background:rgba(242,138,42,.12);border-right:2px solid rgba(242,138,42,.6)}
+.z2{background:rgba(242,138,42,.38)}
+.z1{background:var(--org);box-shadow:0 0 12px rgba(242,138,42,.35)}
+.ltrack .v{position:absolute;top:30px;transform:translateX(-50%);font-family:"JetBrains Mono",monospace;font-size:11.5px;color:#a39684;white-space:nowrap}
+.ltrack .a{position:absolute;top:10px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--grn);border:2px solid #0d0a08;box-shadow:0 0 0 2px rgba(63,181,106,.35)}
+.ltrack .al{position:absolute;top:-10px;transform:translateX(-50%);font-family:"JetBrains Mono",monospace;font-size:11.5px;color:#7fe0a0;white-space:nowrap}
+.limaxis{position:relative;height:22px;margin-left:calc(9.5em + 16px)}
+.limaxis span{position:absolute;transform:translateX(-50%);font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--dim)}
+.pips{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:10px}.pips i{flex:none;width:16px;height:8px;border:1px solid var(--vio)}.pips i:nth-child(-n+2){background:var(--vio)}.pips em{font-style:normal;font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--mute);margin-left:8px;white-space:nowrap}
+@media(max-width:600px){.lrow{grid-template-columns:minmax(0,1fr);gap:4px}.limaxis{margin-left:0}}.verdict{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:34px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.verdict div{padding:18px 24px 18px 0}
+.verdict div+div{padding-left:24px;border-left:1px solid var(--line)}
+.verdict small{display:block;font-family:"JetBrains Mono",monospace;font-size:12px;letter-spacing:.12em;margin-bottom:4px}
+.verdict b{display:block;font-family:"Noto Serif SC",serif;font-size:21px;line-height:1.35}
+.verdict span{font-size:14.5px;color:#cbbfae}
+.why{margin-top:16px;color:var(--mute);font-size:14.5px;max-width:60em}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);gap:0 40px}
+.split>i{background:linear-gradient(transparent,var(--org),transparent)}
+.split h3{font-size:24px;font-weight:900;margin-bottom:4px}
+.split .sub2{font-size:13px;color:var(--mute);margin-bottom:8px}
+.split ol{list-style:none;margin:0;padding:0;counter-reset:n}
+.split li{counter-increment:n;display:grid;grid-template-columns:2.6em minmax(0,1fr);padding:13px 0;border-bottom:1px dashed var(--line);color:#d8ccba}
+.split li::before{content:counter(n,decimal-leading-zero);font-family:"JetBrains Mono",monospace;font-size:12px;padding-top:5px}
+.split li b{color:var(--ink)}
+.go h3{color:#7fe0a0}.go li::before{color:var(--grn)}
+.back h3{color:#ff8a7f}.back li::before{color:#ff8a7f}
+.pull{margin:34px 0 0;font-family:"Noto Serif SC",serif;font-weight:900;font-size:clamp(22px,2.6vw,30px);line-height:1.35}
+.pull em{font-style:normal;color:var(--org)}
+.dialrow{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:20px 56px;align-items:center}
+.dialrow svg{width:100%;height:auto;display:block}
+.flow{list-style:none;margin:0;padding:0}
+.flow li{display:grid;grid-template-columns:3.4em minmax(0,1fr);padding:12px 0;border-bottom:1px dashed var(--line)}
+.flow li>b{font-family:"JetBrains Mono",monospace;color:#ff8a7f;font-size:13px;padding-top:4px}
+.flow strong{font-family:"Noto Serif SC",serif;font-size:17px;display:block}
+.flow span{color:#cbbfae;font-size:15px}
+.layers{display:grid;grid-template-columns:minmax(0,1fr) 190px minmax(0,1fr);gap:20px 28px;align-items:center}
+.layer .mono{font-size:12px;color:var(--org);display:block;margin-bottom:6px}
+.layer h3{font-size:21px;font-weight:900}
+.layer ul{margin:8px 0 0;padding-left:1.1em;color:#d8ccba}
+.layer li{margin:5px 0}
+.core{text-align:center;position:relative}
+.core .hx{width:118px;margin:0 auto 10px}
+.core b{font-family:"Noto Serif SC",serif;font-size:17px;display:block}
+.core small{display:block;color:var(--mute);font-size:13px}
+.core::before,.core::after{content:"";position:absolute;top:68px;width:28px;border-top:2px dashed var(--org)}
+.core::before{left:-28px}.core::after{right:-28px}
+.offline{margin-top:28px;font-size:15px;color:#d8ccba}
+.offline b{color:var(--grn)}
+.contacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 48px;margin-top:30px;padding-top:26px;border-top:1px dashed var(--line)}
+.contact{display:grid;grid-template-columns:78px minmax(0,1fr);gap:18px;align-items:start}
+.contact .hx{width:78px}
+.contact .mono{font-size:12px}
+.contact strong{font-family:"Noto Serif SC",serif;font-size:20px;display:block}
+.contact p{margin:4px 0 0;color:#cbbfae;font-size:15px}
+.limits{display:flex;flex-wrap:wrap;gap:12px 0;margin:4px 0 0}
+.limits span{font-family:"Noto Serif SC",serif;font-weight:900;font-size:clamp(22px,3vw,34px);padding-right:24px;margin-right:24px;border-right:1px solid var(--line);line-height:1.25}
+.limits span:last-child{border-right:0;margin-right:0}
+.rec2{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:30px;padding-top:20px;border-top:1px dashed var(--line);font-size:14.5px;color:#cbbfae}
+.rec2 em{font-style:normal;font-family:"JetBrains Mono",monospace;color:var(--org);font-size:12px;letter-spacing:.12em;width:100%}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats div{border-bottom:1px solid var(--line)}.stats div:nth-child(2n){border-right:0}.tri{grid-template-columns:minmax(0,1fr)}.unit,.unit:first-child{border-left:0;padding:20px 0;border-top:1px solid var(--line)}.unit:first-child{border-top:0;padding-top:0}.verdict{grid-template-columns:minmax(0,1fr)}.verdict div+div{padding-left:0;border-left:0;border-top:1px solid var(--line)}.split{grid-template-columns:minmax(0,1fr)}.split>i{display:none}.split .back{margin-top:28px}.dialrow{grid-template-columns:minmax(0,1fr)}.dialrow svg{max-width:420px;margin:0 auto}.layers{grid-template-columns:minmax(0,1fr)}.core::before,.core::after{display:none}.contacts{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.ygrid{grid-template-columns:minmax(0,1fr)}.yav{width:140px;order:-1}}
+@media(max-width:600px){.lane{grid-template-columns:4.5em minmax(0,1fr)}.job{font-size:12px;padding:0 6px}.crumb .r{display:none}.tbar div{font-size:0}.limits span{border-right:0;margin-right:0;padding-right:0;width:100%}.nav .wrap{gap:2px 18px;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}.nav a{flex:none}}
+.cta{display:flex;flex-wrap:wrap;gap:12px 26px;margin-top:24px;align-items:center}
+.cta a{color:var(--ink);text-decoration:none;font-family:"JetBrains Mono",monospace;font-size:13.5px;letter-spacing:.1em;padding:9px 0 6px;border-bottom:2px solid var(--org);text-shadow:0 0 18px rgba(242,138,42,.45)}
+.cta a:hover,.cta a:focus-visible{color:var(--org);outline:none}
+.cta a.p{background:var(--org);color:#140d06;padding:10px 22px 8px;border:0;text-shadow:none;font-weight:700;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);box-shadow:0 0 24px rgba(242,138,42,.4)}
+.cta a.p:hover,.cta a.p:focus-visible{background:#ffb35c;color:#140d06}
+.term{margin-top:24px;font-family:"JetBrains Mono",monospace;font-size:14px;line-height:1.95;color:#e8dcc8;border-left:2px solid var(--org);padding:8px 0 8px 18px;background:linear-gradient(90deg,rgba(242,138,42,.10),transparent 75%);overflow-x:auto;white-space:nowrap}
+.term .c{color:var(--dim)}.term b{color:var(--org);font-weight:500;margin-right:12px}
+.foot2{background:#000;padding:20px max(5vw,16px) 34px;font-size:13px;line-height:1.9;color:var(--dim)}.foot2 .mono{font-size:11.5px}.foot2 a{color:var(--mute)}
+.u1{--u:var(--rei)}.u2{--u:var(--org)}.u3{--u:var(--grn)}.unit .ucode{color:var(--u)}
+@media(prefers-reduced-motion:reduce){.token{display:none}}
+</style>
+</head>
+<body>
+<div class="stripe"></div>
+<header class="band" style="padding-top:0">
+<div class="wrap">
+<div class="crumb mono"><span><b>MAGI</b><span class="sep">/</span>反馈处理系统<span class="sep">/</span>机制总览</span><span class="r"><span class="dot"></span>开源 · MIT<span class="sep">·</span>跑在你自己的服务器上</span></div>
+<div class="hero">
+<div>
+<div class="eyebrow mono">FEEDBACK INTERCEPT &amp; REPAIR SYSTEM</div>
+<h1>反馈处理系统</h1>
+<p class="sub">数据流与机制总览</p>
+</div>
+<div>
+<p class="intro">情报部是唯一入口。无论来自表单、群聊，还是绫波丽经手，都先在这里分拣：<b>可修的问题交给 MAGI，三台合议后提交 PR；意见交给 EVA-02，整理成汇报。</b>每一步都写入共同记录。PR 永远由人来合并。</p>
+<div class="pilots">
+<div class="pl"><div class="hx r" aria-hidden="true"><span class="mk">00</span></div><div><small class="mono">MAGI · 修复线</small><strong>绫波丽</strong></div></div>
+<div class="pl"><div class="hx a" aria-hidden="true"><span class="mk">02</span></div><div><small class="mono">EVA-02 · 舆情线</small><strong>明日香</strong></div></div>
+</div>
+<div class="cta"><a class="p" href="https://github.com/Cogito06/MAGI">GITHUB →</a><a href="#s7">三条命令部署 ↓</a><a href="https://github.com/Cogito06/MAGI/blob/main/docs/feishu.md">飞书应用怎么建</a></div>
+</div>
+</div>
+<div class="stats">
+<div><b>3</b><span>台合议：对齐、修复、验收</span></div>
+<div><b>8</b><span>轮为限，修复与验收往返</span></div>
+<div><b>2 min</b><span>情报部分拣一次</span></div>
+<div><b>30 min</b><span>群里的 Bug 没人认领，她来接</span></div>
+<div><b>3 min</b><span>截图交上来，读完出汇报</span></div>
+</div>
+
+<div class="fig">
+<div class="fighead mono"><span><b>FIG.00</b><span style="margin:0 8px">/</span>数据流总图</span><span>左进右出 · 虚线为流向</span></div>
+<div class="figbody" role="img" aria-label="数据流总图：飞书表单、绫波丽经手的问题和微信群截图汇入情报部；可修的问题经反馈表交给 MAGI 三台合议并开 PR，意见交给 EVA-02 整理汇报，两条线都把结果发到运维群。">
+<svg viewBox="0 0 1160 560" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="ao" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f28a2a"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e8453a"/></marker>
+<marker id="av" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8f7cf0"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a39684"/></marker>
+<clipPath id="hxc" clipPathUnits="objectBoundingBox"><polygon points=".5,0 1,.25 1,.75 .5,1 0,.75 0,.25"/></clipPath>
+<filter id="tg" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<radialGradient id="glow"><stop offset="0" stop-color="#f28a2a" stop-opacity=".35"/><stop offset="1" stop-color="#f28a2a" stop-opacity="0"/></radialGradient>
+</defs>
+<text class="m" x="18" y="80">SOURCE / 情报来源</text>
+<g fill="#1b1611" stroke="#3a3128"><rect x="18" y="98" width="188" height="78"/><rect x="18" y="220" width="188" height="78" stroke="#7fb2ff"/><rect x="18" y="350" width="188" height="78"/></g>
+<text class="sf" x="34" y="130" style="font-size:16px">飞书反馈表单</text><text class="s" x="34" y="156">用户随时填写，先经分拣</text>
+<text class="sf" x="34" y="252" style="font-size:16px">绫波丽经手</text><text class="s" x="34" y="278">记下的 · 巡检的 · 认领的</text>
+<text class="sf" x="34" y="382" style="font-size:16px">微信群截图</text><text class="s" x="34" y="408">交上来几分钟内整理</text>
+<text class="lo" x="18" y="452">07:55 / 19:55 明日香提醒交截图</text>
+<rect x="245" y="367" width="110" height="44" fill="#1b1611" stroke="#3a3128"/><text class="sf" x="300" y="395" text-anchor="middle" style="font-size:15px">截图表</text>
+<rect x="421" y="115" width="130" height="44" fill="#1b1611" stroke="#3a3128"/><text class="sf" x="486" y="143" text-anchor="middle" style="font-size:15px">反馈表</text>
+<g fill="none" stroke-width="1.5" stroke-dasharray="6 5">
+<path d="M206 137H383V330H413" stroke="#f28a2a" marker-end="url(#ao)"/>
+<path d="M206 258H362V352H413" stroke="#f28a2a" marker-end="url(#ao)"/>
+<path d="M206 389H243" stroke="#f28a2a" marker-end="url(#ao)"/>
+<path d="M355 389H413" stroke="#f28a2a" marker-end="url(#ao)"/>
+<path d="M487 280V161" stroke="#f28a2a" marker-end="url(#ao)"/>
+<path d="M551 137H644" stroke="#f28a2a" marker-end="url(#ao)"/>
+<path d="M928 137H982" stroke="#f28a2a" marker-end="url(#ao)"/>
+<path d="M915 210V250H1064V311" stroke="#f28a2a" marker-end="url(#ao)"/>
+<path d="M559 362H644" stroke="#e8453a" marker-end="url(#ar)"/>
+<path d="M800 210V293" stroke="#e8453a" marker-end="url(#ar)"/>
+<path d="M928 362H982" stroke="#e8453a" marker-end="url(#ar)"/>
+<path d="M1100 88C1100 52 1050 40 960 40C860 40 812 52 805 68" stroke="#8f7cf0" marker-end="url(#av)"/>
+</g>
+<g fill="none" stroke="#a39684" stroke-width="1.4" stroke-dasharray="2 4">
+<path d="M487 445V486" marker-end="url(#ag)"/>
+<path d="M845 295V212" marker-end="url(#ag)"/>
+</g>
+<text class="lo bg" x="498" y="212">可做的 Bug、小功能</text><text class="lo bg" x="498" y="230">拿不准的也走这边</text>
+<text class="lr bg" x="598" y="352" text-anchor="middle">意见</text>
+<text class="lr bg" x="790" y="258" text-anchor="end">对齐时判定为意见，转交</text>
+<text class="s bg" x="855" y="282">修复进度，由她代问转述</text>
+<text class="lo bg" x="1000" y="242">卡片 · 修复报告</text>
+<text class="lv bg" x="960" y="26" text-anchor="middle">review 意见、检查失败，自动返工，推回同一个 PR</text>
+<circle cx="487" cy="362" r="120" fill="url(#glow)"/>
+<polygon points="487,280 559,321 559,404 487,445 415,404 415,321" fill="#1a120a" stroke="#f28a2a" stroke-width="2"/>
+<polygon points="487,292 549,327 549,398 487,433 425,398 425,327" fill="none" stroke="#f28a2a" stroke-opacity=".35"/>
+<text class="m" x="487" y="330" text-anchor="middle" style="fill:#f28a2a;font-size:10px">唯一入口</text>
+<text class="sf" x="487" y="368" text-anchor="middle" style="font-size:22px">情报部</text>
+<text class="s" x="487" y="394" text-anchor="middle">每 2 分钟分拣一次</text>
+<text class="s" x="487" y="508" text-anchor="middle" style="fill:#8a7f70">滤除：闲聊 · +1 · 已答问题</text>
+<text class="m" x="646" y="56">REPAIR LINE / 修复线</text>
+<rect x="646" y="70" width="282" height="140" fill="#1b1611" stroke="#5a4a38"/>
+<polygon points="702,82 747,108 747,160 702,186 657,160 657,108" fill="#7fb2ff"/>
+<polygon points="702,89 741,111.5 741,156.5 702,179 663,156.5 663,111.5" fill="#0d0a08"/><text x="702" y="145" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="30" style="fill:#7fb2ff" filter="url(#tg)">00</text>
+<text class="sf" x="756" y="102" style="font-size:16px">MAGI · 绫波丽</text>
+<rect x="756" y="114" width="50" height="38" fill="#121a26" stroke="#7fb2ff"/><rect x="812" y="114" width="50" height="38" fill="#241808" stroke="#f28a2a"/><rect x="868" y="114" width="50" height="38" fill="#13231a" stroke="#3fb56a"/>
+<g font-family="JetBrains Mono,monospace" font-size="11" font-weight="700" text-anchor="middle"><text x="781" y="130" style="fill:#7fb2ff">M-1</text><text x="837" y="130" style="fill:#f28a2a">B-2</text><text x="893" y="130" style="fill:#3fb56a">C-3</text></g>
+<g class="s" text-anchor="middle" style="font-size:10.5px"><text x="781" y="146">对齐</text><text x="837" y="146">修复</text><text x="893" y="146">验收</text></g>
+<text class="s" x="756" y="176">三台合议，至多 8 轮</text><text class="s" x="756" y="196">她查询情报部，监控三台</text>
+<text class="m" x="984" y="76">OUTPUT / 去向</text>
+<rect x="984" y="88" width="160" height="106" fill="#1b1611" stroke="#5a4a38"/>
+<text class="sf" x="998" y="116" style="font-size:16px">Pull Request</text><text class="s" x="998" y="140">全票通过，开正式 PR</text><text class="s" x="998" y="160">谈不拢，开草稿 PR</text><text class="lo" x="998" y="182">合并只由维护者执行</text>
+<text class="m" x="646" y="282">OPINION LINE / 舆情线</text>
+<rect x="646" y="295" width="282" height="140" fill="#1b1611" stroke="#5a4a38"/>
+<polygon points="702,307 747,333 747,385 702,411 657,385 657,333" fill="#e8453a"/>
+<polygon points="702,314 741,336.5 741,381.5 702,404 663,381.5 663,336.5" fill="#0d0a08"/><text x="702" y="370" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="30" style="fill:#ff8a7f" filter="url(#tg)">02</text>
+<text class="sf" x="756" y="327" style="font-size:16px">EVA-02 · 明日香</text>
+<text class="s" x="756" y="352">负责意见输出：按人数排序</text><text class="s" x="756" y="372">写成汇报，前三行说正常话</text><text class="s" x="756" y="392">可直接转给老板</text>
+<rect x="984" y="313" width="160" height="106" fill="#1b1611" stroke="#5a4a38"/>
+<text class="sf" x="998" y="341" style="font-size:16px">你们的运维群</text><text class="s" x="998" y="365">反馈卡片、修复报告</text><text class="s" x="998" y="385">意见汇报、截图提醒</text><text class="lo" x="998" y="407">两人只在被 @ 时开口</text>
+<text class="m" x="18" y="500">HOST / 运行环境</text><text class="s" x="18" y="522">一个 Docker 容器跑全部，重启后自动接着干</text>
+<rect x="646" y="470" width="498" height="58" fill="none" stroke="#3a3128" stroke-dasharray="4 4"/>
+<text class="m" x="662" y="492">SHARED RECORD / 共同记录</text>
+<text class="s" x="662" y="514" style="fill:#e0d4c2">工作日志 · 反馈表 · 截图表 · 能力清单 · 能力缺口记录</text>
+<circle class="token" r="5" fill="#f28a2a"><animateMotion dur="6s" repeatCount="indefinite" path="M206 137H383V330H415L487 300V161L551 137H646H928H984"/></circle>
+</svg>
+</div>
+<p class="hint">图比较宽，可以左右滑动查看。</p>
+<div class="legend"><span><i style="color:var(--org)"></i>修复线</span><span><i style="color:var(--red)"></i>舆情线</span><span><i style="color:var(--vio)"></i>返工回路</span><span><i style="color:var(--mute);border-top-style:dotted"></i>协作与滤除</span></div>
+</div>
+</div>
+</header>
+
+<nav class="nav mono" aria-label="章节"><div class="nav-in"><div class="wrap"><a href="#s1"><b>01</b>作战序列</a><a href="#s2"><b>02</b>三台</a><a href="#s3"><b>03</b>分流原则</a><a href="#s4"><b>04</b>舆情线</a><a href="#s5"><b>05</b>监控</a><a href="#s6"><b>06</b>边界</a><a href="#s7"><b>07</b>次回予告</a></div></div></nav>
+
+<section class="band sec trace" id="s1">
+<div class="wrap">
+<div class="shead"><span class="snum">01</span><div class="skick mono"><b>SEQUENCE</b> / 作战序列</div><h2>从截获到合并，一条反馈走过的七站</h2></div>
+<p class="slede">上面的总图讲的是「谁连着谁」，这里讲「一条反馈按什么顺序往前走」。每一站的状态都写在群里那张卡片上，走到哪一站，卡片就改到哪一站。</p>
+<div class="scroller">
+<svg viewBox="0 0 1160 280" role="img" aria-label="一条反馈依次经过截获、排队、对齐、修复、验收、开 PR、合并七站；验收否决时打回修复，PR 上有 review 意见时返工；对齐时说不清楚的交给人，意见转给明日香">
+<line x1="40" y1="150" x2="1120" y2="150" stroke="#f28a2a" stroke-opacity=".16" stroke-width="10"/>
+<line x1="40" y1="150" x2="1120" y2="150" stroke="#f28a2a" stroke-width="2"/>
+<g fill="none" stroke-width="1.5" stroke-dasharray="5 4">
+<path d="M745 139C745 100 592 100 592 139" stroke="#8f7cf0" marker-end="url(#av)"/>
+<path d="M920 139C920 22 572 22 572 139" stroke="#8f7cf0" marker-end="url(#av)"/>
+<path d="M404 140C392 94 344 72 304 72" stroke="#e8453a" marker-end="url(#ar)"/>
+</g>
+<text class="lv bg" x="668" y="100" text-anchor="middle" style="font-size:12.5px">否决：打回重修，最多 8 轮</text>
+<text class="lv bg" x="760" y="44" text-anchor="middle" style="font-size:12.5px">PR 上有 review 意见：返工，推回同一个 PR</text>
+<text class="lr bg" x="296" y="64" text-anchor="end" style="font-size:12.5px">说不清楚：@人来定</text>
+<text class="lr bg" x="296" y="84" text-anchor="end" style="font-size:12.5px">其实是意见：转明日香</text>
+<g stroke-width="2">
+<circle cx="70" cy="150" r="10" fill="#0d0a08" stroke="#f28a2a"/>
+<circle cx="240" cy="150" r="10" fill="#0d0a08" stroke="#f28a2a"/>
+<circle cx="410" cy="150" r="10" fill="#0d0a08" stroke="#7fb2ff"/><circle cx="410" cy="150" r="4" fill="#7fb2ff"/>
+<circle cx="580" cy="150" r="10" fill="#0d0a08" stroke="#f28a2a"/><circle cx="580" cy="150" r="4" fill="#f28a2a"/>
+<circle cx="750" cy="150" r="10" fill="#0d0a08" stroke="#3fb56a"/><circle cx="750" cy="150" r="4" fill="#3fb56a"/>
+<circle cx="920" cy="150" r="10" fill="#f28a2a" stroke="#f28a2a"/>
+<circle cx="1090" cy="150" r="10" fill="#0d0a08" stroke="#a39684"/>
+</g>
+<g class="m" text-anchor="middle"><text x="70" y="184">INTERCEPT</text><text x="240" y="184">QUEUE</text><text x="410" y="184" style="fill:#7fb2ff">M-1</text><text x="580" y="184" style="fill:#f28a2a">B-2</text><text x="750" y="184" style="fill:#3fb56a">C-3</text><text x="920" y="184">PULL REQUEST</text><text x="1090" y="184">HUMAN</text></g>
+<g class="sf" text-anchor="middle" style="font-size:19px"><text x="70" y="210">截获</text><text x="240" y="210">排队</text><text x="410" y="210">对齐</text><text x="580" y="210">修复</text><text x="750" y="210">验收</text><text x="920" y="210">开 PR</text><text x="1090" y="210">合并</text></g>
+<g class="s" text-anchor="middle" style="font-size:12.5px">
+<text x="70" y="236">表单、群聊、截图</text><text x="70" y="256">每 2 分钟分拣</text>
+<text x="240" y="236">进反馈表</text><text x="240" y="256">群里发一张卡片</text>
+<text x="410" y="236">找原因、定边界</text><text x="410" y="256">第 35 分钟交方案</text>
+<text x="580" y="236">独立分支改代码</text><text x="580" y="256">每轮 60 分钟</text>
+<text x="750" y="236">真跑类型检查</text><text x="750" y="256">和相关测试</text>
+<text x="920" y="236">全票正式，否则草稿</text><text x="920" y="256">报告进群 @委托人</text>
+<text x="1090" y="236">只由维护者操作</text><text x="1090" y="256">卡片里说一声</text>
+</g>
+<circle class="token" r="5" fill="#ffd2a0"><animateMotion dur="8s" repeatCount="indefinite" path="M70 150H1090"/></circle>
+</svg>
+</div>
+<p class="shint">图比较宽，可以左右滑动查看。</p>
+<p class="finding">实测一单：时间花在两头。对齐和验收用了 <em>54 分钟</em>，真正动手修只用了 <em>11 分钟</em>。</p>
+<div class="tbar" id="tbar"></div>
+<div class="tleg" id="tleg"></div>
+<p class="tnote">这是一条前端交互 Bug。图里是从开工到第二轮修复的实际用时，之后还有第二轮验收和截图。这一单验收抓到了一个严重问题，打回重修后才开出 PR。</p>
+</div>
+</section>
+
+<section class="band sec" id="s2">
+<div class="wrap">
+<div class="shead"><span class="snum">02</span><div class="skick mono"><b>MAGI SYSTEM</b> / 三台</div><h2>一台理清，一台出击，一台把关</h2></div>
+<p class="slede">MAGI 不是一个模型从头干到尾，而是三台各管一段。动手的那台不能自己宣布修好了，要另一台真跑测试、投出可决才算数。</p>
+<div class="tri">
+<div class="unit u1">
+<svg viewBox="0 0 52 60" aria-hidden="true"><polygon points="26,2 50,15 50,45 26,58 2,45 2,15" fill="#121a26" stroke="#7fb2ff" stroke-width="2"/><text x="26" y="37" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="18" font-weight="700" fill="#7fb2ff">1</text></svg>
+<div class="ucode mono">MELCHIOR · 1</div><h3>对齐</h3><div class="umodel mono">Codex · MAGI_MODEL_MELCHIOR</div>
+<p>先数清这条反馈里有几个独立问题，按根因数，不按人头数。再读代码复现，找到原因，想出最简单的改法。只出方案，不动手。</p>
+<dl><dt>交出</dt><dd>问题边界、原因、改法</dd></dl>
+</div>
+<div class="unit u2">
+<svg viewBox="0 0 52 60" aria-hidden="true"><polygon points="26,2 50,15 50,45 26,58 2,45 2,15" fill="#241808" stroke="#f28a2a" stroke-width="2"/><text x="26" y="37" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="18" font-weight="700" fill="#f28a2a">2</text></svg>
+<div class="ucode mono">BALTHASAR · 2</div><h3>修复</h3><div class="umodel mono">Codex · MAGI_MODEL_BALTHASAR</div>
+<p>照方案在这条反馈自己的分支上改代码、补测试，跑类型检查和测试直到通过。不顺手重构，不碰无关的东西。</p>
+<dl><dt>交出</dt><dd>改动、测试、注意事项</dd></dl>
+</div>
+<div class="unit u3">
+<svg viewBox="0 0 52 60" aria-hidden="true"><polygon points="26,2 50,15 50,45 26,58 2,45 2,15" fill="#0f1a12" stroke="#3fb56a" stroke-width="2"/><text x="26" y="37" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="18" font-weight="700" fill="#3fb56a">3</text></svg>
+<div class="ucode mono">CASPER · 3</div><h3>验收</h3><div class="umodel mono">Codex · MAGI_MODEL_CASPER</div>
+<p>脚本先跑一遍类型检查和相关测试，它再看改动和结果。遇到失败，拿修之前的代码再跑一遍，分清是新问题还是原来就有。</p>
+<dl><dt>交出</dt><dd>可决或否决，附理由</dd></dl>
+</div>
+</div>
+<div class="lim">
+<p class="finding" style="margin-top:40px">时限：实测那一单三台都在线内交卷，对齐用了 <em>32 分钟</em>，离强制交卷只差 3 分钟。</p>
+<div class="limleg"><span><i class="k1"></i>最好在此之前交</span><span><i class="k2"></i>到这里必须交</span><span><i class="k3"></i>超时上限</span><span><i class="k4"></i>实测一单</span></div>
+<div id="limrows"></div>
+<div class="limaxis" id="limaxis"></div>
+</div><div class="verdict">
+<div><small style="color:var(--grn)">APPROVE</small><b>全票可决</b><span>开正式 PR 到你设定的分支，修复报告进群。</span></div>
+<div><small style="color:var(--vio)">REJECT</small><b>否决</b><span>打回修复重来，同一条最多来回 8 轮。</span><span class="pips"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><em>实测那单用了 2 轮</em></span></div>
+<div><small style="color:#ff8a7f">DEADLOCK</small><b>8 轮仍没谈拢</b><span>开草稿 PR，没解决的问题写在里面，交还人类。</span></div>
+</div>
+<p class="why">三台都跑在 Codex 上，但每台都是新开的会话、各有各的提示词，还可以各配一个模型。动手的不给自己验收：换一双眼睛来看，才挑得出自己看不见的错。</p>
+<p class="finding" style="margin-top:44px">想快一点：把 <em>MAGI_SLOTS</em> 调成 3，三个工位同时修。</p>
+<div class="lanes" id="lanes"></div>
+<p class="foot" style="margin-top:12px">示意图，编号是举例。每个工位有自己的代码副本和临时目录，跑命令时带着 MAGI_SLOT 环境变量，测试库可以按它分开。PR 上有人等着的返工插到队伍最前面。和人聊天的是另一个进程，不占工位。</p>
+</div>
+</section>
+
+<section class="band sec trace" id="s3">
+<div class="wrap">
+<div class="shead"><span class="snum">03</span><div class="skick mono"><b>ROUTING</b> / 分流原则</div><h2>哪些她自己干到底，哪些交还人类</h2></div>
+<p class="slede">对齐不只是找原因，也是一道关口。MELCHIOR 在这里判断这条反馈该怎么走。</p>
+<div class="split">
+<div class="go"><h3>她自己干到底</h3><div class="sub2 mono">AUTONOMOUS</div>
+<ol>
+<li><span><b>目标明确、边界清晰</b>，不需要审美判断的 Bug 和小功能，一路修到开 PR。</span></li>
+<li><span><b>有人在群里点名让她做的</b>，一定接。验收没过就再来一轮，不推回给人。</span></li>
+<li><span><b>一条里混着几件事</b>，按根因拆成几条新反馈，各修各的，各开各的 PR。</span></li>
+<li><span><b>其实是意见</b>，转给明日香，并进她的下一份汇报。</span></li>
+</ol></div>
+<i aria-hidden="true"></i>
+<div class="back"><h3>交还人类</h3><div class="sub2 mono">HUMAN IN THE LOOP</div>
+<ol>
+<li><span><b>目标模糊，或边界说不清</b>，在群里 @人来定。</span></li>
+<li><span><b>要审美判断</b>：好不好看、布局、配色、文案语气。</span></li>
+<li><span><b>8 轮验收仍没谈拢</b>，草稿 PR 留给 review 的人。</span></li>
+<li><span><b>合并、部署、改服务器或数据库</b>，一律由人来做。改动碰到依赖、部署这类禁区路径，也转人工。</span></li>
+</ol></div>
+</div>
+<p class="pull">判断标准是<em>任务清不清楚</em>，不是改动大小。</p>
+</div>
+</section>
+
+<section class="band sec" id="s4">
+<div class="wrap">
+<div class="shead"><span class="snum">04</span><div class="skick mono"><b>EVA-02</b> / 舆情线</div><h2>明日香的一天：两次提醒，随交随整理</h2></div>
+<p class="slede">意见不用改代码，但要有人数、有重点地讲给做决定的人听。微信群里的消息很散，大半是闲聊和已经答过的问题，这条线的活就是把有用的挑出来。</p>
+<div class="dialrow">
+<svg viewBox="0 0 400 300" id="dial" role="img" aria-label="24 小时表盘：07:55 和 19:55 提醒交截图，截图交上来几分钟内整理成意见汇报">
+<circle cx="200" cy="150" r="110" fill="none" stroke="#3a3128" stroke-width="2"/>
+<circle cx="200" cy="150" r="124" fill="none" stroke="#e8453a" stroke-opacity=".12" stroke-width="10"/>
+<g id="ticks" stroke="#6f6558"></g>
+<g class="m" text-anchor="middle" style="font-size:11px"><text x="200" y="74">00</text><text x="280" y="154">06</text><text x="200" y="236">12</text><text x="120" y="154">18</text></g>
+<line x1="295" y1="205" x2="318" y2="222" stroke="#e8453a"/><line x1="105" y1="95" x2="82" y2="78" stroke="#e8453a"/>
+<circle cx="295.3" cy="205" r="12" fill="#e8453a" fill-opacity=".25"/><circle cx="295.3" cy="205" r="6" fill="#e8453a"/>
+<circle cx="104.7" cy="95" r="12" fill="#e8453a" fill-opacity=".25"/><circle cx="104.7" cy="95" r="6" fill="#e8453a"/>
+<text class="lr" x="322" y="226" style="font-size:12.5px">07:55 提醒</text><text x="322" y="244" style="font-size:12.5px;font-weight:700">交上来就整理</text>
+<text class="lr" x="78" y="66" text-anchor="end" style="font-size:12.5px">19:55 提醒</text><text x="78" y="84" text-anchor="end" style="font-size:12.5px;font-weight:700">交上来就整理</text>
+<text class="m" x="200" y="140" text-anchor="middle" style="fill:#ff8a7f">EVA-02</text>
+<text class="sf" x="200" y="170" text-anchor="middle" style="font-size:22px">每日两轮</text>
+</svg>
+<ol class="flow">
+<li><b>07:55</b><div><strong>提醒交截图</strong><span>在群里提醒大家把微信群截图交到截图表，19:55 再来一次。时间在 REMIND_TIMES 里改。</span></div></li>
+<li><b>3 MIN</b><div><strong>读截图，去掉真名</strong><span>每 3 分钟看一次截图表，有新的就读成文字，挑出意见和 Bug；闲聊、+1、已经答过的问题直接丢掉。</span></div></li>
+<li><b>BUG</b><div><strong>Bug 交给 MAGI</strong><span>走修复线，和其他反馈一样进情报部排队。</span></div></li>
+<li><b>OPN</b><div><strong>意见按人数排序</strong><span>飞书表单里的、MAGI 对齐时转来的意见也并进来。</span></div></li>
+<li><b>RPT</b><div><strong>发到运维群</strong><span>前三行说正常话，可以直接转给老板。</span></div></li>
+</ol>
+</div>
+</div>
+</section>
+
+<section class="band sec trace" id="s5">
+<div class="wrap">
+<div class="shead"><span class="snum">05</span><div class="skick mono"><b>MONITOR</b> / 监控</div><h2>卡片上写的，和机器上真在跑的</h2></div>
+<p class="slede">问绫波丽「现在怎么样了」，她不会只念卡片。她把两层信息对照着看，对不上的地方会直接说出来。</p>
+<div class="layers">
+<div class="layer"><span class="mono">LAYER 1 / 记录</span><h3>卡片与反馈表</h3><ul><li>每条反馈的进度：排队中、对齐中、修复中、验收中、已开 PR、需要人来判、出错。</li><li>群里的人看到的就是这一层。</li></ul></div>
+<div class="core"><div class="hx r" aria-hidden="true"><span class="mk">00</span></div><b>绫波丽对照后回答</b><small>只认这一次开工之后的日志</small></div>
+<div class="layer"><span class="mono">LAYER 2 / 实况</span><h3>服务器与 GitHub</h3><ul><li>哪个工位上此刻真有程序在跑，跑到哪一步。</li><li>这次开工后写下的工作日志。</li><li>PR 的实时状态、review 意见、有没有冲突、检查结果。</li></ul></div>
+</div>
+<p class="offline"><b>●</b> 全部流程跑在你自己的服务器上，一个 Docker 容器。你的电脑关机、对话断开，她们照常工作；服务器重启后，会自己找到没做完的活，重新排队。</p>
+<div class="contacts">
+<div class="contact"><div class="hx r" aria-hidden="true"><span class="mk">00</span></div><div><span class="mono" style="color:var(--rei)">@MAGI</span><strong>修 Bug 的事问绫波丽</strong><p>修没修、在修哪条、卡在哪一步和原因、PR 状态，网站有没有某功能她也能去最新代码里查。卡片上的「看现状」报这一条此刻的情况，「重试 / 继续」让它重新排队。</p></div></div>
+<div class="contact"><div class="hx a" aria-hidden="true"><span class="mk">02</span></div><div><span class="mono" style="color:#ff8a7f">@EVA-02</span><strong>意见和汇报问明日香</strong><p>截图收到没、整理出几条意见、滤掉多少废话、汇报发在哪。修 Bug 那条线的问题，她去问绫波丽，再转述回来。</p></div></div>
+</div>
+</div>
+</section>
+
+<section class="band sec" id="s6">
+<div class="wrap">
+<div class="shead"><span class="snum">06</span><div class="skick mono"><b>HUMAN ONLY</b> / 边界</div><h2>这四件事，永远交还人类</h2></div>
+<div class="limits"><span>合并 PR</span><span>部署上线</span><span>改服务器或数据库</span><span>拿产品主意</span></div>
+<p class="slede" style="margin-top:22px">她们能修、能开 PR、能汇报，但凡动到线上、动到数据，或者要在计费、权限、删功能这类事上拿主意的，都停在人前面。做不到的事会直说「还没接上」，记进能力缺口，定期补上。</p>
+<div class="rec2"><em>SHARED RECORD / 共同记录</em><span>工作日志</span><span>反馈表</span><span>截图表</span><span>能力清单</span><span>能力缺口记录</span></div>
+</div>
+</section>
+
+<div class="stripe"></div>
+<section class="band yk" id="s7">
+<div class="wrap ygrid">
+<div>
+<div class="label mono"><b>NEXT EPISODE</b> / 次回予告</div>
+<p class="ytitle">次回予告</p>
+<p class="ysub">MAGI，在你的群里起動</p>
+<p class="lede">「三条命令就起来了。还要我教你第二遍？」</p>
+<p class="lede">配置向导一共八步，每一步当场验证：飞书应用能不能登录、私聊收不收得到、表格建没建好、模型调不调得通、令牌能不能推分支。大约十五分钟。</p>
+<div class="term" role="group" aria-label="部署命令">
+<div><span class="c"># 拿代码</span></div>
+<div><b>$</b>git clone https://github.com/Cogito06/MAGI.git &amp;&amp; cd MAGI</div>
+<div><span class="c"># 配置向导：飞书、表格、模型、GitHub、Codex，一步步接好</span></div>
+<div><b>$</b>docker compose run --rm magi init</div>
+<div><span class="c"># 体检，随时可以再跑</span></div>
+<div><b>$</b>docker compose run --rm magi doctor</div>
+<div><span class="c"># 常驻运行，崩了自动重启</span></div>
+<div><b>$</b>docker compose up -d</div>
+</div>
+<div class="cta"><a class="p" href="https://github.com/Cogito06/MAGI">GITHUB →</a><a href="https://github.com/Cogito06/MAGI/blob/main/README.zh-CN.md">中文说明</a><a href="https://github.com/Cogito06/MAGI/blob/main/docs/feishu.md">飞书应用怎么建</a></div>
+</div>
+<div class="hx a yav" aria-hidden="true"><span class="mk">02</span></div>
+</div>
+</section>
+<div class="stripe"></div>
+<footer class="foot2"><div class="wrap"><span class="mono">MAGI · MIT LICENSE · <a href="https://github.com/Cogito06/MAGI">GITHUB.COM/COGITO06/MAGI</a></span><br>
+绫波丽、明日香、MAGI 等名字借自《新世纪福音战士》，只用作机器人的人设，与版权方无关；本页不含任何角色图片。不想要角色的话，配置里一行换成中性人设。</div></footer>
+
+<script>
+{
+const seg=[["拉代码",5,"#6f6558"],["对齐",32,"#f28a2a"],["修复",7,"#3fb56a"],["验收",22,"#f2b36a"],["返工修",4,"#8f7cf0"]];
+document.getElementById('tbar').innerHTML=seg.map(([n,m,c])=>`<div style="flex:${m};background:${c}">${m}′</div>`).join('');
+document.getElementById('tleg').innerHTML=seg.map(([n,m,c])=>`<span><i style="background:${c}"></i>${n}<b>${m} 分钟</b></span>`).join('');
+const L=[["MELCHIOR · 1","对齐",25,35,60,[[32,"32′"]],"var(--rei)"],["BALTHASAR · 2","修复（每轮）",0,0,60,[[7,"7′"],[4,"4′"]],"var(--org)"],["CASPER · 3","验收",30,40,60,[[22,"22′"]],"var(--grn)"],["CASPER · 3","修复前后截图",15,0,30,[],"var(--grn)"]];
+const P=v=>(v/60*100).toFixed(2)+'%';
+document.getElementById('limrows').innerHTML=L.map(([c,n,t1,t2,cap,acts,col])=>{
+ const vals=[...new Set([t1,t2,cap].filter(Boolean))];
+ return `<div class="lrow"><div class="n"><small style="color:${col}">${c}</small>${n}</div><div class="ltrack"><div class="bg"></div><div class="z z3" style="width:${P(cap)}"></div>${t2?`<div class="z z2" style="width:${P(t2)}"></div>`:''}${t1?`<div class="z z1" style="width:${P(t1)}"></div>`:''}${vals.map(v=>`<span class="v" style="left:${P(v)}">${v}′</span>`).join('')}${acts.map(([v,l],i)=>`<span class="a" style="left:${P(v)}"></span><span class="al" style="left:${P(v)};${i?'top:-10px;transform:translateX(-80%)':''}">${l}</span>`).join('')}</div></div>`}).join('');
+document.getElementById('limaxis').innerHTML=[0,10,20,30,40,50,60].map(v=>`<span style="left:${P(v)}">${v}</span>`).join('');const tk=document.getElementById('ticks');
+let s='';
+for(let h=0;h<24;h++){const a=h/24*2*Math.PI-Math.PI/2,r1=h%6?103:96;s+=`<line x1="${(200+r1*Math.cos(a)).toFixed(1)}" y1="${(150+r1*Math.sin(a)).toFixed(1)}" x2="${(200+110*Math.cos(a)).toFixed(1)}" y2="${(150+110*Math.sin(a)).toFixed(1)}"/>`}
+tk.innerHTML=s;
+const lanes=[["工位 1",[["j1",0,44,"FB-0142 按钮被遮住"],["jv",47,22,"FB-0139 返工（插队）"],["j1",72,28,"FB-0145"]]],["工位 2",[["j1",0,58,"FB-0143 列表翻页错乱"],["j1",62,36,"FB-0146"]]],["工位 3",[["j1",6,50,"FB-0144 导出没反应"],["j1",60,30,"FB-0147"]]],["对话",[["jh",14,22,"回答追问"],["jh",52,20,"回答追问"],["jh",80,18,"看现状"]]]];
+const navs=[...document.querySelectorAll('.nav a')];
+const so=new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting){navs.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}}},{rootMargin:'-45% 0px -50% 0px'});
+document.querySelectorAll('section[id]').forEach(x=>so.observe(x));
+document.getElementById('lanes').innerHTML=lanes.map(([n,js,w])=>`<div class="lane"><span class="mono" style="font-size:14px">${n}</span><div class="track">${w?`<div class="wait" style="left:${w[0]}%;width:${w[1]-w[0]}%"></div>`:''}${js.map(([k,l,wd,t])=>`<div class="job ${k}" style="left:${l}%;width:${wd}%">${t}</div>`).join('')}</div></div>`).join('');
+}
+</script>
+</body>
+</html>

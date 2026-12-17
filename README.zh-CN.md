@@ -16,6 +16,7 @@
 [![Feishu / Lark](https://img.shields.io/badge/Feishu%20%2F%20Lark-bots-f28a2a)](docs/feishu.md)
 [![Codex CLI](https://img.shields.io/badge/agents-Codex%20CLI-f28a2a)](https://github.com/openai/codex)
 
+**[一页看懂它怎么干活 →](https://cogito06.github.io/MAGI/)**<br>
 [English](README.md) · 中文
 
 </div>
@@ -163,6 +164,7 @@ python3 cli.py run                               # 或者用 scripts/magi.servic
 | [`scan.py`](scan.py)、[`shot.mjs`](shot.mjs) | 网站巡检和修复前后截图，用 Playwright |
 | [`digest/`](digest) | 舆情汇总、提醒交截图、舆情机器人的聊天 |
 | [`personas/`](personas) | 两个机器人的人设和能力清单 |
+| [`site/`](site) | 一页总览 [cogito06.github.io/MAGI](https://cogito06.github.io/MAGI/)，由 GitHub Pages 发布 |
 | [`docs/`](docs) | [飞书怎么配](docs/feishu.md)、[表结构](docs/tables.md) |
 | [`tests/`](tests) | 对着假的飞书、模型接口、GitHub，把配置向导从头走一遍 |
 

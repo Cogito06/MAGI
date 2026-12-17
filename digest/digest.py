@@ -2,7 +2,7 @@
 能动手改的交给修复线（写进用户反馈表、发卡片、排队），方向性的意见整理成一张汇报卡片发到运维群。
 另外每天定时提醒大家交截图。只用 Python 标准库，配置都在上一层的 config.py / secrets.env。
 
-用法：python3 digest.py --tick        （scripts/digest-loop.sh 每 3 分钟跑一次：到点提醒 + 处理新截图）
+用法：python3 digest.py --tick        （cli.py run 每 3 分钟跑一次：到点提醒 + 处理新截图）
       python3 digest.py --dry-run     只读：不发群、不写表，打印要做的事
       python3 digest.py --test        测试：卡片只打印，建的反馈直接标无效
       python3 digest.py --stage / --release   先出样本给负责人看，点头后原样发出
