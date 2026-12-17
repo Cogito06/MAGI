@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+SC:wght@400;700&family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet">
 <style>
-/* VOICE EVA-flavoured ops console: tech feel, anime feel; pilots shown as 00 / 02 hex marks, no character art
+/* VOICE EVA-flavoured ops console: tech feel, anime feel; pilots with their avatars in hex frames
    IDEA a NERV operations board: warning stripe, breadcrumb bar, FIG panels, hexagonal intelligence desk
    PICTURE FIG.00 data-flow map with dashed lines per line of work, avatars inside the MAGI and EVA-02 boxes
    COLOUR warm black ground, NERV orange for the repair line, red for the opinion line, violet for rework; MELCHIOR blue, BALTHASAR orange, CASPER green, same as the README art
@@ -41,6 +41,7 @@ h1{font-family:"Noto Serif SC",serif;font-weight:900;font-size:clamp(48px,7.4vw,
 .pilots{display:flex;flex-wrap:wrap;gap:16px 30px;margin-top:20px}
 .pl{display:flex;align-items:center;gap:12px}
 .hx{width:66px;aspect-ratio:1/1.1547;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);padding:3px}
+.hx img{width:100%;height:100%;object-fit:cover;display:block;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 .hx{container-type:inline-size}
 .hx .mk{width:100%;height:100%;display:grid;place-items:center;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:radial-gradient(circle at 50% 38%,#2a1d12,#0d0a08 72%);font-family:"JetBrains Mono",monospace;font-weight:700;font-size:34cqw;letter-spacing:.02em;line-height:1}
 .hx.r .mk{color:var(--rei);text-shadow:0 0 14px rgba(127,178,255,.75)}.hx.a .mk{color:#ff8a7f;text-shadow:0 0 14px rgba(232,69,58,.75)}
@@ -239,8 +240,8 @@ section[id]{scroll-margin-top:48px}
 <div>
 <p class="intro">情报部是唯一入口。无论来自表单、群聊，还是绫波丽经手，都先在这里分拣：<b>可修的问题交给 MAGI，三台合议后提交 PR；意见交给 EVA-02，整理成汇报。</b>每一步都写入共同记录。PR 永远由人来合并。</p>
 <div class="pilots">
-<div class="pl"><div class="hx r" aria-hidden="true"><span class="mk">00</span></div><div><small class="mono">MAGI · 修复线</small><strong>绫波丽</strong></div></div>
-<div class="pl"><div class="hx a" aria-hidden="true"><span class="mk">02</span></div><div><small class="mono">EVA-02 · 舆情线</small><strong>明日香</strong></div></div>
+<div class="pl"><div class="hx r"><img alt="绫波丽" src="img/rei.jpg"></div><div><small class="mono">MAGI · 修复线</small><strong>绫波丽</strong></div></div>
+<div class="pl"><div class="hx a"><img alt="明日香" src="img/asuka.jpg"></div><div><small class="mono">EVA-02 · 舆情线</small><strong>明日香</strong></div></div>
 </div>
 <div class="cta"><a class="p" href="https://github.com/Cogito06/MAGI">GITHUB →</a><a href="#s7">三条命令部署 ↓</a><a href="https://github.com/Cogito06/MAGI/blob/main/docs/feishu.md">飞书应用怎么建</a></div>
 </div>
@@ -308,7 +309,7 @@ section[id]{scroll-margin-top:48px}
 <text class="m" x="646" y="56">REPAIR LINE / 修复线</text>
 <rect x="646" y="70" width="282" height="140" fill="#1b1611" stroke="#5a4a38"/>
 <polygon points="702,82 747,108 747,160 702,186 657,160 657,108" fill="#7fb2ff"/>
-<polygon points="702,89 741,111.5 741,156.5 702,179 663,156.5 663,111.5" fill="#0d0a08"/><text x="702" y="145" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="30" style="fill:#7fb2ff" filter="url(#tg)">00</text>
+<image href="img/rei.jpg" x="660" y="85" width="84" height="98" preserveAspectRatio="xMidYMid slice" clip-path="url(#hxc)"/>
 <text class="sf" x="756" y="102" style="font-size:16px">MAGI · 绫波丽</text>
 <rect x="756" y="114" width="50" height="38" fill="#121a26" stroke="#7fb2ff"/><rect x="812" y="114" width="50" height="38" fill="#241808" stroke="#f28a2a"/><rect x="868" y="114" width="50" height="38" fill="#13231a" stroke="#3fb56a"/>
 <g font-family="JetBrains Mono,monospace" font-size="11" font-weight="700" text-anchor="middle"><text x="781" y="130" style="fill:#7fb2ff">M-1</text><text x="837" y="130" style="fill:#f28a2a">B-2</text><text x="893" y="130" style="fill:#3fb56a">C-3</text></g>
@@ -320,7 +321,7 @@ section[id]{scroll-margin-top:48px}
 <text class="m" x="646" y="282">OPINION LINE / 舆情线</text>
 <rect x="646" y="295" width="282" height="140" fill="#1b1611" stroke="#5a4a38"/>
 <polygon points="702,307 747,333 747,385 702,411 657,385 657,333" fill="#e8453a"/>
-<polygon points="702,314 741,336.5 741,381.5 702,404 663,381.5 663,336.5" fill="#0d0a08"/><text x="702" y="370" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="30" style="fill:#ff8a7f" filter="url(#tg)">02</text>
+<image href="img/asuka.jpg" x="660" y="310" width="84" height="98" preserveAspectRatio="xMidYMid slice" clip-path="url(#hxc)"/>
 <text class="sf" x="756" y="327" style="font-size:16px">EVA-02 · 明日香</text>
 <text class="s" x="756" y="352">负责意见输出：按人数排序</text><text class="s" x="756" y="372">写成汇报，前三行说正常话</text><text class="s" x="756" y="392">可直接转给老板</text>
 <rect x="984" y="313" width="160" height="106" fill="#1b1611" stroke="#5a4a38"/>
@@ -489,13 +490,13 @@ section[id]{scroll-margin-top:48px}
 <p class="slede">问绫波丽「现在怎么样了」，她不会只念卡片。她把两层信息对照着看，对不上的地方会直接说出来。</p>
 <div class="layers">
 <div class="layer"><span class="mono">LAYER 1 / 记录</span><h3>卡片与反馈表</h3><ul><li>每条反馈的进度：排队中、对齐中、修复中、验收中、已开 PR、需要人来判、出错。</li><li>群里的人看到的就是这一层。</li></ul></div>
-<div class="core"><div class="hx r" aria-hidden="true"><span class="mk">00</span></div><b>绫波丽对照后回答</b><small>只认这一次开工之后的日志</small></div>
+<div class="core"><div class="hx r"><img alt="绫波丽" src="img/rei.jpg"></div><b>绫波丽对照后回答</b><small>只认这一次开工之后的日志</small></div>
 <div class="layer"><span class="mono">LAYER 2 / 实况</span><h3>服务器与 GitHub</h3><ul><li>哪个工位上此刻真有程序在跑，跑到哪一步。</li><li>这次开工后写下的工作日志。</li><li>PR 的实时状态、review 意见、有没有冲突、检查结果。</li></ul></div>
 </div>
 <p class="offline"><b>●</b> 全部流程跑在你自己的服务器上，一个 Docker 容器。你的电脑关机、对话断开，她们照常工作；服务器重启后，会自己找到没做完的活，重新排队。</p>
 <div class="contacts">
-<div class="contact"><div class="hx r" aria-hidden="true"><span class="mk">00</span></div><div><span class="mono" style="color:var(--rei)">@MAGI</span><strong>修 Bug 的事问绫波丽</strong><p>修没修、在修哪条、卡在哪一步和原因、PR 状态，网站有没有某功能她也能去最新代码里查。卡片上的「看现状」报这一条此刻的情况，「重试 / 继续」让它重新排队。</p></div></div>
-<div class="contact"><div class="hx a" aria-hidden="true"><span class="mk">02</span></div><div><span class="mono" style="color:#ff8a7f">@EVA-02</span><strong>意见和汇报问明日香</strong><p>截图收到没、整理出几条意见、滤掉多少废话、汇报发在哪。修 Bug 那条线的问题，她去问绫波丽，再转述回来。</p></div></div>
+<div class="contact"><div class="hx r"><img alt="绫波丽" src="img/rei.jpg"></div><div><span class="mono" style="color:var(--rei)">@MAGI</span><strong>修 Bug 的事问绫波丽</strong><p>修没修、在修哪条、卡在哪一步和原因、PR 状态，网站有没有某功能她也能去最新代码里查。卡片上的「看现状」报这一条此刻的情况，「重试 / 继续」让它重新排队。</p></div></div>
+<div class="contact"><div class="hx a"><img alt="明日香" src="img/asuka.jpg"></div><div><span class="mono" style="color:#ff8a7f">@EVA-02</span><strong>意见和汇报问明日香</strong><p>截图收到没、整理出几条意见、滤掉多少废话、汇报发在哪。修 Bug 那条线的问题，她去问绫波丽，再转述回来。</p></div></div>
 </div>
 </div>
 </section>
@@ -530,12 +531,12 @@ section[id]{scroll-margin-top:48px}
 </div>
 <div class="cta"><a class="p" href="https://github.com/Cogito06/MAGI">GITHUB →</a><a href="https://github.com/Cogito06/MAGI/blob/main/README.zh-CN.md">中文说明</a><a href="https://github.com/Cogito06/MAGI/blob/main/docs/feishu.md">飞书应用怎么建</a></div>
 </div>
-<div class="hx a yav" aria-hidden="true"><span class="mk">02</span></div>
+<div class="hx a yav"><img alt="明日香" src="img/asuka.jpg"></div>
 </div>
 </section>
 <div class="stripe"></div>
 <footer class="foot2"><div class="wrap"><span class="mono">MAGI · MIT LICENSE · <a href="https://github.com/Cogito06/MAGI">GITHUB.COM/COGITO06/MAGI</a></span><br>
-绫波丽、明日香、MAGI 等名字借自《新世纪福音战士》，只用作机器人的人设，与版权方无关；本页不含任何角色图片。不想要角色的话，配置里一行换成中性人设。</div></footer>
+绫波丽、明日香、MAGI 等名字和头像来自《新世纪福音战士》，版权归原权利人所有，这里只用作机器人的人设，与版权方无关。不想要角色的话，配置里一行换成中性人设。</div></footer>
 
 <script>
 {
